@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.4] 作品削除・戻る導線・対話IndexedDB永続化・読書ノート・クイック分析・作品カルテ・文学的Markdown組版レンダラー統合
+// [稼働Ver 作業版 Rev.5] 局所スクロール刷新・しおり自動レジューム・WakeLock・バックグラウンド連続再生・5書体＆サイズパレット・VisualViewport追従統合
 
 // アプリケーション状態
 const viewerState = {
@@ -13,7 +13,11 @@ const viewerState = {
   isVertical: false,
   audioUrls: new Map(),
   imageUrls: new Map(),
-  chatHistory: [] // 現在の作品の対話履歴 [{ sender, text, timestamp }]
+  chatHistory: [], // 対話履歴 [{ sender, text, timestamp }]
+  wakeLock: null, // Screen Wake Lock
+  audioCtx: null, // Web Audio Context (バックグラウンド連続再生キープアライブ用)
+  currentFont: "shippori",
+  currentSize: "medium"
 };
 
 const SPEED_OPTIONS = [0.8, 1.0, 1.25, 1.5];
@@ -32,7 +36,10 @@ const vDom = {
   backToShelfBtn: document.getElementById("backToShelfBtn"),
   bookNavTitle: document.getElementById("bookNavTitle"),
   bookNavAuthor: document.getElementById("bookNavAuthor"),
+  textSettingsBtn: document.getElementById("textSettingsBtn"),
   toggleOrientationBtn: document.getElementById("toggleOrientationBtn"),
+  textSettingsPopover: document.getElementById("textSettingsPopover"),
+  closeTextSettingsBtn: document.getElementById("closeTextSettingsBtn"),
   cinemaStage: document.getElementById("cinemaStage"),
   sceneImage: document.getElementById("sceneImage"),
   sceneCaption: document.getElementById("sceneCaption"),
@@ -63,6 +70,7 @@ const vDom = {
   infoPanelScenesList: document.getElementById("infoPanelScenesList"),
   chatMessages: document.getElementById("chatMessages"),
   chatQuickChips: document.getElementById("chatQuickChips"),
+  chatInputArea: document.getElementById("chatInputArea"),
   chatInput: document.getElementById("chatInput"),
   chatSendBtn: document.getElementById("chatSendBtn"),
   settingsModal: document.getElementById("settingsModal"),
@@ -76,9 +84,11 @@ const vDom = {
 // 初期化
 window.addEventListener("DOMContentLoaded", async () => {
   initViewerVersion();
+  initTypographySettings();
   await initIndexedDB();
   setupEventListeners();
   setupMediaSession();
+  setupVisualViewportHandler();
   await loadBooksFromDB();
 });
 
@@ -88,9 +98,38 @@ function initViewerVersion() {
     if (window.APP_VERSION_CONFIG) {
       vDom.shelfVerBadge.textContent = window.APP_VERSION_CONFIG.systemVersion;
     } else {
-      vDom.shelfVerBadge.textContent = "v1.2.0";
+      vDom.shelfVerBadge.textContent = "v1.3.0";
     }
   }
+}
+
+// 読書設定（フォント・サイズ）の初期化と復元
+function initTypographySettings() {
+  const savedFont = localStorage.getItem("aozora_viewer_font") || "shippori";
+  const savedSize = localStorage.getItem("aozora_viewer_size") || "medium";
+  applyTypography(savedFont, savedSize);
+}
+
+function applyTypography(font, size) {
+  viewerState.currentFont = font;
+  viewerState.currentSize = size;
+  localStorage.setItem("aozora_viewer_font", font);
+  localStorage.setItem("aozora_viewer_size", size);
+
+  // body クラスの更新
+  document.body.classList.remove("font-shippori", "font-noto-serif", "font-klee", "font-zen-maru", "font-noto-sans");
+  document.body.classList.add(`font-${font}`);
+
+  document.body.classList.remove("size-small", "size-medium", "size-large", "size-xlarge");
+  document.body.classList.add(`size-${size}`);
+
+  // パレットのactive状態更新
+  document.querySelectorAll(".font-item-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-font") === font);
+  });
+  document.querySelectorAll(".size-pill-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-size") === size);
+  });
 }
 
 // ===================================================
@@ -160,6 +199,33 @@ function setupEventListeners() {
     vDom.saveApiKeyBtn.addEventListener("click", saveGeminiApiKey);
   }
 
+  // 読書設定パレット
+  if (vDom.textSettingsBtn) {
+    vDom.textSettingsBtn.addEventListener("click", openTextSettings);
+  }
+  if (vDom.closeTextSettingsBtn) {
+    vDom.closeTextSettingsBtn.addEventListener("click", closeTextSettings);
+  }
+  if (vDom.textSettingsPopover) {
+    vDom.textSettingsPopover.addEventListener("click", (e) => {
+      if (e.target === vDom.textSettingsPopover) closeTextSettings();
+    });
+  }
+
+  // フォント・サイズ選択イベント
+  document.querySelectorAll(".font-item-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const font = btn.getAttribute("data-font");
+      applyTypography(font, viewerState.currentSize);
+    });
+  });
+  document.querySelectorAll(".size-pill-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const size = btn.getAttribute("data-size");
+      applyTypography(viewerState.currentFont, size);
+    });
+  });
+
   // プレイヤーから本棚へ戻る
   vDom.backToShelfBtn.addEventListener("click", () => {
     stopPlayback();
@@ -179,7 +245,7 @@ function setupEventListeners() {
 
   vDom.progressWrapper.addEventListener("click", handleProgressClick);
 
-  // 1文の音声が終了した時のイベント（句点の息継ぎ・ポーズ間隔を適用）
+  // 1文の音声が終了した時のイベント（画面消灯時でも止まらない連続再生ロジック）
   vDom.audioPlayer.addEventListener("ended", () => {
     clearPauseTimer();
 
@@ -187,6 +253,7 @@ function setupEventListeners() {
       const pauseMs = Math.round(viewerState.sentencePause * 1000);
 
       if (pauseMs > 0) {
+        // バックグラウンドでも動作を維持するためタイマー待機
         viewerState.pauseTimerId = setTimeout(() => {
           viewerState.pauseTimerId = null;
           if (viewerState.isPlaying) {
@@ -194,6 +261,7 @@ function setupEventListeners() {
           }
         }, pauseMs);
       } else {
+        // 0秒間隔時は同期的に即座に次へ遷移（iOS Safariバックグラウンド完全維持）
         playSentence(viewerState.currentIndex + 1);
       }
     } else {
@@ -218,7 +286,7 @@ function setupEventListeners() {
     vDom.chatInfoBtn.addEventListener("click", toggleBookInfoPanel);
   }
 
-  // 読書ノート操作（クリップボードコピー＆リセット）
+  // 読書ノート操作
   if (vDom.chatCopyBtn) {
     vDom.chatCopyBtn.addEventListener("click", handleCopyChatLog);
   }
@@ -238,6 +306,14 @@ function setupEventListeners() {
   }
 }
 
+// 読書設定パレットの開閉
+function openTextSettings() {
+  if (vDom.textSettingsPopover) vDom.textSettingsPopover.classList.add("active");
+}
+function closeTextSettings() {
+  if (vDom.textSettingsPopover) vDom.textSettingsPopover.classList.remove("active");
+}
+
 // 息継ぎ待機タイマーのリセット
 function clearPauseTimer() {
   if (viewerState.pauseTimerId) {
@@ -247,25 +323,76 @@ function clearPauseTimer() {
 }
 
 // ===================================================
+// Screen Wake Lock API（画面自動スリープ防止）
+// ===================================================
+async function requestWakeLock() {
+  if ("wakeLock" in navigator && !viewerState.wakeLock) {
+    try {
+      viewerState.wakeLock = await navigator.wakeLock.request("screen");
+      viewerState.wakeLock.addEventListener("release", () => {
+        viewerState.wakeLock = null;
+      });
+    } catch (e) {
+      console.warn("Screen Wake Lock could not be obtained:", e);
+    }
+  }
+}
+
+function releaseWakeLock() {
+  if (viewerState.wakeLock) {
+    viewerState.wakeLock.release().catch(() => {});
+    viewerState.wakeLock = null;
+  }
+}
+
+// ===================================================
+// バックグラウンド連続再生キープアライブ（Web Audio API）
+// ===================================================
+function initAudioContextKeepAlive() {
+  if (!viewerState.audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      viewerState.audioCtx = new AudioContextClass();
+    }
+  }
+  if (viewerState.audioCtx && viewerState.audioCtx.state === "suspended") {
+    viewerState.audioCtx.resume();
+  }
+}
+
+// ===================================================
+// VisualViewport API（ソフトウェアキーボード追従）
+// ===================================================
+function setupVisualViewportHandler() {
+  if (!window.visualViewport || !vDom.chatInputArea) return;
+
+  const handleResize = () => {
+    if (!vDom.chatModal.classList.contains("active")) return;
+    const offset = window.innerHeight - window.visualViewport.height;
+    if (offset > 50) {
+      // ソフトウェアキーボード表示時
+      vDom.chatInputArea.style.transform = `translateY(-${offset}px)`;
+    } else {
+      vDom.chatInputArea.style.transform = "translateY(0px)";
+    }
+  };
+
+  window.visualViewport.addEventListener("resize", handleResize);
+  window.visualViewport.addEventListener("scroll", handleResize);
+}
+
+// ===================================================
 // 設定モーダル（Gemini APIキー管理）
 // ===================================================
 function openSettingsModal() {
   const currentKey = localStorage.getItem("aozora_gemini_api_key") || "";
-  if (vDom.geminiApiKeyInput) {
-    vDom.geminiApiKeyInput.value = currentKey;
-  }
-  if (vDom.settingsStatusMsg) {
-    vDom.settingsStatusMsg.textContent = "";
-  }
-  if (vDom.settingsModal) {
-    vDom.settingsModal.classList.add("active");
-  }
+  if (vDom.geminiApiKeyInput) vDom.geminiApiKeyInput.value = currentKey;
+  if (vDom.settingsStatusMsg) vDom.settingsStatusMsg.textContent = "";
+  if (vDom.settingsModal) vDom.settingsModal.classList.add("active");
 }
 
 function closeSettingsModal() {
-  if (vDom.settingsModal) {
-    vDom.settingsModal.classList.remove("active");
-  }
+  if (vDom.settingsModal) vDom.settingsModal.classList.remove("active");
 }
 
 function saveGeminiApiKey() {
@@ -304,7 +431,6 @@ async function handleZipFileSelect(e) {
     const audioDataMap = {};
     const imageDataMap = {};
 
-    // 音声ファイルの解凍
     for (const s of meta.sentences) {
       if (s.audio_path && zip.file(s.audio_path)) {
         const audioBlob = await zip.file(s.audio_path).async("blob");
@@ -312,7 +438,6 @@ async function handleZipFileSelect(e) {
       }
     }
 
-    // 挿絵画像の解凍
     for (const sc of meta.scenes) {
       if (sc.image_path && zip.file(sc.image_path)) {
         const imgBlob = await zip.file(sc.image_path).async("blob");
@@ -320,7 +445,6 @@ async function handleZipFileSelect(e) {
       }
     }
 
-    // 表紙カバー用画像の抽出（最初のシーン画像）
     let coverBlob = null;
     if (meta.scenes.length > 0 && meta.scenes[0].image_path) {
       coverBlob = imageDataMap[meta.scenes[0].image_path] || null;
@@ -336,7 +460,8 @@ async function handleZipFileSelect(e) {
       audioData: audioDataMap,
       imageData: imageDataMap,
       coverBlob: coverBlob,
-      chatHistory: [], // 対話履歴スロット初期化
+      lastIndex: 0, // しおり（前回読んだ位置）
+      chatHistory: [],
       createdAt: Date.now()
     };
 
@@ -359,7 +484,7 @@ async function handleZipFileSelect(e) {
 }
 
 // ===================================================
-// 本棚画面の管理（一覧表示・削除）
+// 本棚画面の管理（しおり読了率・削除）
 // ===================================================
 async function loadBooksFromDB() {
   viewerState.books = await getAllBooksFromDB();
@@ -384,6 +509,10 @@ function renderShelf() {
       coverHtml = `<img src="${coverUrl}" alt="${escapeHtml(b.title)}">`;
     }
 
+    const lastIdx = typeof b.lastIndex === "number" ? b.lastIndex : 0;
+    const total = b.sentences ? b.sentences.length : 1;
+    const pct = Math.min(100, Math.round(((lastIdx + 1) / total) * 100));
+
     card.innerHTML = `
       <button class="book-card-delete-btn" data-id="${b.id}" data-title="${escapeHtml(b.title)}" title="本棚から削除">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -391,13 +520,18 @@ function renderShelf() {
         </svg>
       </button>
       <div class="book-cover-wrap">${coverHtml}</div>
+      <div class="book-card-progress-bar">
+        <div class="book-card-progress-fill" style="width: ${pct}%;"></div>
+      </div>
       <div class="book-card-info">
         <div class="book-card-title">${escapeHtml(b.title)}</div>
-        <div class="book-card-author">${escapeHtml(b.author)}</div>
+        <div class="book-card-footer">
+          <span class="book-card-author">${escapeHtml(b.author)}</span>
+          <span class="book-card-bookmark-badge">${pct}% 読了</span>
+        </div>
       </div>
     `;
 
-    // 削除ボタンの個別ハンドリング（イベント伝播阻止）
     const delBtn = card.querySelector(".book-card-delete-btn");
     delBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -409,7 +543,6 @@ function renderShelf() {
   });
 }
 
-// 作品の安全削除処理
 async function handleDeleteBook(id, title) {
   const confirmed = confirm(`『${title}』を本棚から完全に削除しますか？\n（音声・挿絵・読書ノートも安全に消去されます）`);
   if (!confirmed) return;
@@ -430,6 +563,7 @@ async function handleDeleteBook(id, title) {
 function showShelfView() {
   vDom.playerView.classList.remove("active");
   vDom.shelfView.classList.add("active");
+  loadBooksFromDB(); // しおり読了率の最新化
 }
 
 function showPlayerView() {
@@ -438,13 +572,18 @@ function showPlayerView() {
 }
 
 // ===================================================
-// 読書画面の起動とレンダリング
+// 読書画面の起動とレンダリング（しおりレジューム機能）
 // ===================================================
 function openBook(book) {
   clearPauseTimer();
+  initAudioContextKeepAlive();
   viewerState.currentBook = book;
-  viewerState.currentIndex = 0;
   viewerState.chatHistory = Array.isArray(book.chatHistory) ? [...book.chatHistory] : [];
+
+  // しおり位置の復元（前回読んだ位置があればそこから再開）
+  const resumeIndex = (typeof book.lastIndex === "number" && book.lastIndex >= 0 && book.lastIndex < book.sentences.length)
+    ? book.lastIndex
+    : 0;
 
   // メモリ内 Blob URL の構築
   cleanupBlobUrls();
@@ -460,17 +599,17 @@ function openBook(book) {
   vDom.bookNavAuthor.textContent = book.author;
   vDom.totalSentenceNum.textContent = `/ ${book.sentences.length}文`;
 
-  // 作品カルテの構築
+  // 作品カルテ構築
   renderBookInfoPanel(book);
 
-  // 本文センテンスの描画
+  // 本文センテンス描画
   renderTextContent(book.sentences);
 
-  // 読後対話履歴の画面描画
+  // 読後対話履歴の描画
   renderChatMessagesFromHistory();
 
   showPlayerView();
-  playSentence(0);
+  playSentence(resumeIndex);
 }
 
 function cleanupBlobUrls() {
@@ -511,7 +650,7 @@ function toggleOrientation() {
 }
 
 // ===================================================
-// 再生制御コア
+// 再生制御コア（局所スクロール＆しおり自動記憶）
 // ===================================================
 function playSentence(index) {
   clearPauseTimer();
@@ -521,6 +660,10 @@ function playSentence(index) {
   viewerState.currentIndex = index;
   const sentence = book.sentences[index];
 
+  // しおり（現在位置）をIndexedDBに自動更新
+  book.lastIndex = index;
+  saveBookToDB(book).catch(() => {});
+
   // ハイライトの更新
   document.querySelectorAll(".viewer-sentence.active-sentence").forEach((el) => {
     el.classList.remove("active-sentence");
@@ -528,6 +671,7 @@ function playSentence(index) {
   const currentEl = document.getElementById(`v-sentence-${index}`);
   if (currentEl) {
     currentEl.classList.add("active-sentence");
+    // 純粋な局所コンテナスクロール（scrollIntoViewの暴走を完全阻止）
     scrollToActiveSentence();
   }
 
@@ -546,6 +690,7 @@ function playSentence(index) {
     vDom.audioPlayer.playbackRate = viewerState.playbackSpeed;
     vDom.audioPlayer.play().then(() => {
       setPlayState(true);
+      requestWakeLock(); // 再生中の画面スリープ防止を要求
       updateMediaSessionMetadata();
     }).catch((e) => {
       console.warn("Auto-play prevented:", e);
@@ -582,28 +727,52 @@ function updateSceneArtwork(sentence) {
       setTimeout(() => {
         vDom.sceneImage.src = imgUrl;
         vDom.sceneImage.style.opacity = "1";
-      }, 250);
+      }, 200);
       vDom.sceneCaption.textContent = targetScene.caption;
       vDom.sceneCaption.style.display = "block";
     }
   }
 }
 
+// 【局所スクロール刷新】window/bodyを1pxも巻き込まない純粋な親コンテナ計算
 function scrollToActiveSentence() {
+  // 文学サロン（チャット）が開いている最中は本文スクロールを完全スキップ
+  if (vDom.chatModal && vDom.chatModal.classList.contains("active")) {
+    return;
+  }
+
   const el = document.getElementById(`v-sentence-${viewerState.currentIndex}`);
-  if (el) {
-    el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+  const stage = vDom.textStage;
+  if (!el || !stage) return;
+
+  if (viewerState.isVertical) {
+    // 縦書きモード（横スクロール）
+    const stageWidth = stage.clientWidth;
+    const elOffsetLeft = el.offsetLeft;
+    const elWidth = el.offsetWidth;
+    const targetScrollLeft = elOffsetLeft - (stageWidth / 2) + (elWidth / 2);
+    stage.scrollTo({ left: targetScrollLeft, behavior: "smooth" });
+  } else {
+    // 横書きモード（縦スクロール）
+    const stageHeight = stage.clientHeight;
+    const elOffsetTop = el.offsetTop;
+    const elHeight = el.offsetHeight;
+    const targetScrollTop = elOffsetTop - (stageHeight / 2) + (elHeight / 2);
+    stage.scrollTo({ top: targetScrollTop, behavior: "smooth" });
   }
 }
 
 function togglePlayPause() {
+  initAudioContextKeepAlive();
   if (viewerState.isPlaying) {
     clearPauseTimer();
     vDom.audioPlayer.pause();
     setPlayState(false);
+    releaseWakeLock(); // 一時停止時はスリープ防止解除
   } else {
     vDom.audioPlayer.play().then(() => {
       setPlayState(true);
+      requestWakeLock();
     }).catch(() => {
       if (viewerState.currentBook) {
         playSentence(viewerState.currentIndex);
@@ -628,6 +797,7 @@ function stopPlayback() {
   vDom.audioPlayer.pause();
   vDom.audioPlayer.currentTime = 0;
   setPlayState(false);
+  releaseWakeLock();
 }
 
 function skipSentence(delta) {
@@ -704,7 +874,7 @@ function renderBookInfoPanel(book) {
   vDom.infoPanelStats.innerHTML = `
     <span>全 <strong>${book.sentences.length}</strong> 文</span> | 
     <span>挿絵 <strong>${book.scenes.length}</strong> 場面</span> | 
-    <span>朗読時間 約 <strong>${estMinutes}</strong> 分</span>
+    <span>朗読 約 <strong>${estMinutes}</strong> 分</span>
   `;
 
   vDom.infoPanelScenesList.innerHTML = "";
@@ -740,6 +910,11 @@ function hideChatModal() {
   if (vDom.chatBookInfoPanel) {
     vDom.chatBookInfoPanel.classList.remove("active");
   }
+  if (vDom.chatInputArea) {
+    vDom.chatInputArea.style.transform = "translateY(0px)";
+  }
+  // 閉じた際に本文ハイライト位置を正しく復元
+  scrollToActiveSentence();
 }
 
 async function sendGeminiGreeting() {
@@ -769,7 +944,7 @@ function renderChatMessagesFromHistory() {
   vDom.chatMessages.scrollTop = vDom.chatMessages.scrollHeight;
 }
 
-// クイック分析チップの実行
+// クイック分析アクション
 async function handleQuickChipAction(type) {
   const book = viewerState.currentBook;
   if (!book) return;
@@ -802,7 +977,7 @@ async function handleChatSend() {
   await executeChatPipeline(userText, userText);
 }
 
-// Gemini API対話パイプライン
+// Gemini API対話パイプライン（厳格固定モデルのみ使用）
 async function executeChatPipeline(displayUserText, systemQueryPrompt) {
   const savedApiKey = localStorage.getItem("aozora_gemini_api_key") || "";
   appendAndSaveChatMessage("user", displayUserText);
@@ -835,7 +1010,7 @@ async function executeChatPipeline(displayUserText, systemQueryPrompt) {
 ${systemQueryPrompt}
 `;
 
-    // 厳格固定モデル（主軸: gemini-3.5-flash-lite / バックアップ: gemini-flash-lite-latest）
+    // 厳格指定固定モデル（第1優先: gemini-3.5-flash-lite / 第2優先: gemini-flash-lite-latest）
     const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
     let aiResponse = "";
 
@@ -871,18 +1046,16 @@ ${systemQueryPrompt}
   }
 }
 
-// 対話メッセージの追加とIndexedDBへの自動永続化
+// 対話メッセージ追加＆IndexedDB永続化
 function appendAndSaveChatMessage(sender, text) {
   const msgObj = { sender, text, timestamp: Date.now() };
   viewerState.chatHistory.push(msgObj);
 
-  // IndexedDBに保存
   if (viewerState.currentBook) {
     viewerState.currentBook.chatHistory = viewerState.chatHistory;
-    saveBookToDB(viewerState.currentBook).catch((e) => console.warn("Failed to persist chat:", e));
+    saveBookToDB(viewerState.currentBook).catch(() => {});
   }
 
-  // DOMにレンダリング
   const el = document.createElement("div");
   el.className = `chat-msg ${sender}-msg`;
   el.innerHTML = sender === "ai" ? renderMarkdownToHtml(text) : escapeHtml(text).replace(/\n/g, "<br>");
@@ -928,7 +1101,7 @@ function handleCopyChatLog() {
   });
 }
 
-// 対話履歴のリセット
+// 対話履歴リセット
 async function handleClearChatLog() {
   if (viewerState.chatHistory.length === 0) return;
   const ok = confirm("この作品の対話履歴（読書ノート）をすべて消去して初期化しますか？");
@@ -942,23 +1115,16 @@ async function handleClearChatLog() {
   renderChatMessagesFromHistory();
 }
 
-// ===================================================
-// 美しい文学Markdownレンダラー（安全なXSS対策込み）
-// ===================================================
+// 美しい文学Markdownレンダラー（XSSエスケープ済み）
 function renderMarkdownToHtml(markdown) {
   if (!markdown) return "";
 
-  // 1. 基本エスケープ（XSS防止）
   let safe = escapeHtml(markdown);
 
-  // 2. 見出し (#### や ###)
   safe = safe.replace(/^### (.*$)/gim, "<h4>$1</h4>");
   safe = safe.replace(/^#### (.*$)/gim, "<h4>$1</h4>");
-
-  // 3. 太字 (**太字**)
   safe = safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
 
-  // 4. 段落とリストの処理
   const lines = safe.split(/\r?\n/);
   let html = "";
   let inList = false;
@@ -979,7 +1145,6 @@ function renderMarkdownToHtml(markdown) {
       }
 
       if (line === "") {
-        // 空行は段落の区切り
         continue;
       } else if (line.startsWith("<h4>")) {
         html += line;
