@@ -1,17 +1,26 @@
-/* [稼働Ver 作業版 Rev.5] 本棚削除ボタン・戻る導線・作品カルテ・文学的Markdown組版・クイックチップスのスタイル統合 */
+/* [稼働Ver 作業版 Rev.6] 極上シネマNoir・アンバーゴールド・厳選5書体・読書設定パレット・100dvhフルスクリーン＆しおりプログレス完全統合 */
 
 :root {
-  --bg-deep: #080a0e;
-  --bg-surface: #12151c;
-  --bg-card: #181c24;
-  --border-subtle: #222733;
-  --text-main: #f1f5f9;
-  --text-muted: #848d9a;
+  --bg-deep: #06080d;
+  --bg-surface: rgba(14, 18, 26, 0.92);
+  --bg-card: rgba(22, 28, 40, 0.85);
+  --bg-card-hover: rgba(30, 38, 54, 0.95);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-gold: rgba(245, 158, 11, 0.28);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
   --accent-gold: #f59e0b;
-  --accent-gold-glow: rgba(245, 158, 11, 0.25);
+  --accent-gold-hover: #d97706;
+  --accent-gold-glow: rgba(245, 158, 11, 0.22);
+  --accent-gold-subtle: rgba(245, 158, 11, 0.1);
   --accent-blue: #38bdf8;
-  --font-serif: "Shippori Mincho", "Noto Serif JP", serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-shippori: "Shippori Mincho", "Noto Serif JP", serif;
+  --font-noto-serif: "Noto Serif JP", serif;
+  --font-klee: "Klee One", "Shippori Mincho", serif;
+  --font-zen-maru: "Zen Maru Gothic", sans-serif;
+  --font-noto-sans: "Noto Sans JP", sans-serif;
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --safe-bottom: env(safe-area-inset-bottom, 12px);
   --safe-top: env(safe-area-inset-top, 0px);
 }
@@ -26,18 +35,33 @@
 body {
   background-color: var(--bg-deep);
   color: var(--text-main);
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   overflow: hidden;
   user-select: none;
 }
+
+/* 厳選5書体の適用クラス */
+body.font-shippori .text-stage { font-family: var(--font-shippori); }
+body.font-noto-serif .text-stage { font-family: var(--font-noto-serif); }
+body.font-klee .text-stage { font-family: var(--font-klee); }
+body.font-zen-maru .text-stage { font-family: var(--font-zen-maru); }
+body.font-noto-sans .text-stage { font-family: var(--font-noto-sans); }
+
+/* 文字サイズクラス */
+body.size-small .viewer-sentence { font-size: 15px !important; line-height: 1.85 !important; }
+body.size-medium .viewer-sentence { font-size: 17px !important; line-height: 1.95 !important; }
+body.size-large .viewer-sentence { font-size: 20px !important; line-height: 2.05 !important; }
+body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.15 !important; }
 
 /* 画面切り替えコンテナ */
 .view-container {
   display: none;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   position: absolute;
   top: 0;
   left: 0;
@@ -49,15 +73,18 @@ body {
 }
 
 /* ===================================================
-   本棚画面（ライブラリ）
+   本棚画面（ライブラリ / プライベート書斎）
    =================================================== */
 .shelf-header {
-  padding: calc(var(--safe-top) + 14px) 18px 14px;
-  background-color: var(--bg-surface);
+  padding: calc(var(--safe-top) + 12px) 16px 12px;
+  background: rgba(10, 14, 22, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  z-index: 10;
 }
 
 .brand-title {
@@ -67,47 +94,61 @@ body {
 }
 
 .brand-icon {
-  width: 32px;
-  height: 32px;
-  background: linear-gradient(135deg, #d97706, #b45309);
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, #d97706, #92400e);
   color: #fff;
-  border-radius: 8px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-serif);
+  font-family: var(--font-shippori);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 19px;
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
 }
 
-.brand-title h1 {
-  font-size: 18px;
+.brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-text h1 {
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.8px;
+  line-height: 1.2;
+}
+
+.brand-sub {
+  font-size: 9px;
+  color: var(--accent-gold);
+  letter-spacing: 1.5px;
+  font-weight: 600;
 }
 
 .shelf-ver-badge {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-muted);
-  background-color: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
   padding: 2px 7px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
-  font-family: var(--font-sans);
   font-weight: 500;
+  margin-left: 4px;
 }
 
 .shelf-header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .btn-settings {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background-color: var(--bg-card);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
   display: flex;
@@ -119,7 +160,7 @@ body {
 
 .btn-settings:active {
   transform: scale(0.92) rotate(30deg);
-  background-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .btn-import {
@@ -129,11 +170,12 @@ body {
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #fff;
   border: none;
-  padding: 7px 13px;
+  padding: 8px 14px;
   border-radius: 20px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
 }
 
 .shelf-content {
@@ -141,50 +183,57 @@ body {
   overflow-y: auto;
   padding: 16px;
   padding-bottom: calc(var(--safe-bottom) + 24px);
+  -webkit-overflow-scrolling: touch;
 }
 
 .shelf-intro {
   text-align: center;
-  padding: 50px 16px;
+  padding: 60px 18px;
   color: var(--text-muted);
 }
 
 .shelf-intro .empty-art {
-  font-size: 48px;
-  margin-bottom: 14px;
+  font-size: 52px;
+  margin-bottom: 16px;
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,0.6));
 }
 
 .shelf-intro h2 {
-  font-size: 17px;
+  font-size: 18px;
   color: var(--text-main);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+  font-weight: 600;
 }
 
 .shelf-intro p {
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.7;
+  color: var(--text-dim);
 }
 
 .book-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
   gap: 14px;
 }
 
+/* 作品カード（立体シャドウ＆しおり進捗付き） */
 .book-card {
-  background-color: var(--bg-card);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   display: flex;
   flex-direction: column;
   position: relative;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 .book-card:active {
   transform: scale(0.97);
+  border-color: var(--accent-gold);
 }
 
 .book-cover-wrap {
@@ -199,6 +248,11 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.book-card:active .book-cover-wrap img {
+  transform: scale(1.04);
 }
 
 .book-cover-placeholder {
@@ -207,40 +261,56 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-serif);
-  font-size: 26px;
-  background: linear-gradient(135deg, #1e293b, #0f172a);
+  font-family: var(--font-shippori);
+  font-size: 28px;
+  background: linear-gradient(135deg, #182030, #0a0e17);
   color: var(--text-muted);
 }
 
-/* 本棚カードの削除ボタン */
+/* カードの削除ボタン（高級半透明ガラス） */
 .book-card-delete-btn {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 7px;
+  right: 7px;
   width: 28px;
   height: 28px;
-  background-color: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(8, 10, 16, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 50%;
-  color: #ef4444;
+  color: #f87171;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   z-index: 5;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  transition: all 0.15s ease;
 }
 
 .book-card-delete-btn:active {
-  transform: scale(0.9);
-  background-color: rgba(239, 68, 68, 0.25);
+  transform: scale(0.88);
+  background: rgba(239, 68, 68, 0.3);
+  color: #fff;
+}
+
+/* カード下部のしおり（読了プログレスバー） */
+.book-card-progress-bar {
+  width: 100%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  position: relative;
+}
+
+.book-card-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #d97706, #f59e0b);
+  border-radius: 0 1px 1px 0;
+  transition: width 0.2s ease;
 }
 
 .book-card-info {
-  padding: 8px 10px;
+  padding: 9px 10px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -248,17 +318,42 @@ body {
 }
 
 .book-card-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-shippori);
   font-size: 13px;
   font-weight: 600;
   color: var(--text-main);
-  line-height: 1.4;
-  margin-bottom: 3px;
+  line-height: 1.45;
+  margin-bottom: 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.book-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
 }
 
 .book-card-author {
   font-size: 11px;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-card-bookmark-badge {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--accent-gold);
+  background: var(--accent-gold-subtle);
+  border: 1px solid var(--border-gold);
+  padding: 1px 5px;
+  border-radius: 8px;
+  white-space: nowrap;
 }
 
 /* ===================================================
@@ -267,9 +362,9 @@ body {
 .player-nav {
   height: calc(var(--safe-top) + 48px);
   padding: var(--safe-top) 10px 0;
-  background: rgba(18, 21, 28, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(10, 14, 22, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
@@ -283,25 +378,29 @@ body {
   border: none;
   color: var(--text-main);
   min-width: 36px;
-  height: 36px;
-  border-radius: 18px;
+  height: 34px;
+  border-radius: 17px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  padding: 0 6px;
+  padding: 0 8px;
   gap: 3px;
+  transition: all 0.15s ease;
 }
 
 .nav-btn:active {
-  background-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
+  transform: scale(0.95);
 }
 
 .nav-back-shelf-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
   color: var(--text-main);
-  font-size: 12px;
+  padding: 0 10px 0 6px;
 }
 
 .nav-back-text {
@@ -318,7 +417,7 @@ body {
 
 .nav-title {
   display: block;
-  font-family: var(--font-serif);
+  font-family: var(--font-shippori);
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
@@ -328,8 +427,29 @@ body {
 
 .nav-author {
   display: block;
-  font-size: 11px;
-  color: var(--text-muted);
+  font-size: 10px;
+  color: var(--accent-gold);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nav-pill-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  min-width: 34px;
+  height: 32px;
+  border-radius: 16px;
+}
+
+.btn-label-aa {
+  font-family: var(--font-shippori);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent-gold);
 }
 
 /* シネマステージ（情景挿絵） */
@@ -352,7 +472,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: opacity 0.6s ease;
+  transition: opacity 0.5s ease;
 }
 
 .cinema-vignette {
@@ -361,7 +481,7 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
-  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.7);
+  box-shadow: inset 0 0 45px rgba(0, 0, 0, 0.82);
   pointer-events: none;
 }
 
@@ -369,15 +489,15 @@ body {
   position: absolute;
   bottom: 8px;
   left: 10px;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #f1f5f9;
-  font-family: var(--font-serif);
+  background: rgba(6, 8, 13, 0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f8fafc;
+  font-family: var(--font-shippori);
   font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
   pointer-events: none;
 }
 
@@ -387,13 +507,12 @@ body {
   overflow-y: auto;
   background-color: var(--bg-deep);
   position: relative;
-  scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
 }
 
 /* 横書きモード */
 .text-stage.horizontal {
-  padding: 16px 16px;
+  padding: 16px 18px;
 }
 
 .text-stage.horizontal .text-content-wrapper {
@@ -402,14 +521,13 @@ body {
 }
 
 .text-stage.horizontal .viewer-sentence {
-  font-family: var(--font-serif);
   font-size: 17px;
-  line-height: 1.9;
+  line-height: 1.95;
   color: #94a3b8;
   margin-bottom: 5px;
-  padding: 3px 6px;
-  border-radius: 5px;
-  transition: all 0.2s ease;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   cursor: pointer;
 }
 
@@ -427,14 +545,13 @@ body {
 }
 
 .text-stage.vertical .viewer-sentence {
-  font-family: var(--font-serif);
   font-size: 17px;
-  line-height: 2.0;
+  line-height: 2.05;
   color: #94a3b8;
   margin-left: 6px;
-  padding: 5px 3px;
-  border-radius: 5px;
-  transition: all 0.2s ease;
+  padding: 6px 4px;
+  border-radius: 6px;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   cursor: pointer;
 }
 
@@ -449,20 +566,20 @@ body {
   letter-spacing: 0.5px;
 }
 
-/* 再生中ハイライト（金色） */
+/* 再生中ハイライト（琥珀ゴールド・アンバーグロー） */
 .viewer-sentence.active-sentence {
-  color: #ffffff;
-  background-color: rgba(245, 158, 11, 0.14);
-  box-shadow: 0 0 14px var(--accent-gold-glow);
+  color: #ffffff !important;
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  box-shadow: 0 0 16px var(--accent-gold-glow) !important;
   font-weight: 600;
 }
 
-/* 下部コントロールバー */
+/* 下部コントロールバー（ハイエンドオーディオ風） */
 .player-controls {
   padding: 6px 14px calc(var(--safe-bottom) + 6px);
-  background: rgba(18, 21, 28, 0.96);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(10, 14, 22, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--border-subtle);
   flex-shrink: 0;
   z-index: 10;
@@ -470,7 +587,7 @@ body {
 
 .progress-bar-wrapper {
   height: 3px;
-  background-color: #262b36;
+  background-color: #1e2430;
   border-radius: 2px;
   cursor: pointer;
   margin-bottom: 4px;
@@ -490,8 +607,9 @@ body {
   justify-content: flex-end;
   gap: 4px;
   font-size: 10px;
-  color: var(--text-muted);
+  color: var(--text-dim);
   margin-bottom: 4px;
+  font-family: var(--font-ui);
 }
 
 .control-buttons {
@@ -523,70 +641,243 @@ body {
   min-width: 38px;
   height: 30px;
   padding: 0 5px;
-  border-radius: 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
 
 .pause-btn {
   color: var(--accent-gold);
-  border-color: rgba(245, 158, 11, 0.35);
-  background-color: rgba(245, 158, 11, 0.08);
+  border-color: var(--border-gold);
+  background: var(--accent-gold-subtle);
+}
+
+.nav-arrow-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #cbd5e1;
 }
 
 .play-main-btn {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   background: linear-gradient(135deg, #f59e0b, #d97706);
   color: #000;
   border-radius: 50%;
-  box-shadow: 0 3px 12px var(--accent-gold-glow);
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-trigger-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent-gold);
 }
 
 /* ===================================================
-   読後知的ディスカッションモーダル（文学サロン＆読書ノート）
+   読書環境設定パレット（Aaポップオーバー）
+   =================================================== */
+.settings-popover-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.settings-popover-backdrop.active {
+  display: flex;
+}
+
+.settings-popover-card {
+  width: 100%;
+  max-width: 360px;
+  background: rgba(14, 18, 26, 0.98);
+  border: 1px solid var(--border-gold);
+  border-radius: 16px;
+  padding: 16px 18px 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+  animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.popover-header h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.5px;
+}
+
+.popover-close-btn {
+  background: transparent;
+  border: none;
+  font-size: 22px;
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.popover-section {
+  margin-bottom: 16px;
+}
+
+.popover-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  letter-spacing: 0.5px;
+}
+
+/* 文字サイズ カプセル選択 */
+.size-selector-pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+
+.size-pill-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.size-pill-btn.active {
+  background: var(--accent-gold);
+  color: #000;
+  box-shadow: 0 2px 8px var(--accent-gold-glow);
+}
+
+/* 厳選5書体リスト */
+.font-selector-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.font-item-btn {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.font-item-btn.active {
+  background: var(--accent-gold-subtle);
+  border-color: var(--accent-gold);
+}
+
+.font-preview {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 2px;
+}
+
+.font-item-btn.active .font-preview {
+  color: var(--accent-gold);
+}
+
+.font-desc {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+/* プレビュー用フォントファミリー */
+.font-shippori { font-family: var(--font-shippori) !important; }
+.font-noto-serif { font-family: var(--font-noto-serif) !important; }
+.font-klee { font-family: var(--font-klee) !important; }
+.font-zen-maru { font-family: var(--font-zen-maru) !important; }
+.font-noto-sans { font-family: var(--font-noto-sans) !important; }
+
+/* ===================================================
+   文学サロン＆読書ノート（100dvh完全フルスクリーン）
    =================================================== */
 .chat-modal {
   display: none;
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.7);
-  z-index: 100;
-  justify-content: flex-end;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  background-color: var(--bg-deep);
+  z-index: 1000;
 }
 
 .chat-modal.active {
   display: flex;
+  flex-direction: column;
 }
 
 .chat-modal-content {
   width: 100%;
-  height: 85%;
-  background-color: var(--bg-surface);
-  border-radius: 20px 20px 0 0;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  background-color: var(--bg-deep);
   display: flex;
   flex-direction: column;
-  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
+  position: relative;
 }
 
-@keyframes slideUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
+/* ヘッダー絶対上部固定（スクロールしても吹き飛ばない） */
 .chat-header {
-  padding: 10px 14px;
+  position: sticky;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: calc(var(--safe-top) + 10px) 14px 10px;
+  background: rgba(10, 14, 22, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  background-color: rgba(18, 21, 28, 0.98);
+  flex-shrink: 0;
+  z-index: 50;
 }
 
 .chat-header-left {
@@ -596,10 +887,10 @@ body {
 }
 
 .chat-nav-back-btn {
-  background-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
-  padding: 4px 8px;
+  padding: 4px 10px 4px 6px;
   border-radius: 14px;
   font-size: 11px;
   font-weight: 600;
@@ -610,7 +901,7 @@ body {
 }
 
 .chat-nav-back-btn:active {
-  background-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .chat-header-title {
@@ -621,7 +912,8 @@ body {
 
 .chat-header-title h3 {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.5px;
 }
 
 .ai-sparkle {
@@ -635,27 +927,26 @@ body {
 }
 
 .chat-tool-btn {
-  background-color: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
   font-size: 11px;
   font-weight: 500;
   display: flex;
   align-items: center;
   gap: 4px;
   cursor: pointer;
-  transition: background-color 0.15s ease;
 }
 
 .chat-tool-btn:active {
-  background-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .chat-tool-btn.danger {
-  color: #ef4444;
-  padding: 4px 6px;
+  color: #f87171;
+  padding: 5px 7px;
 }
 
 .chat-close-btn {
@@ -671,21 +962,18 @@ body {
 /* 作品カルテ（情報オーバーレイパネル） */
 .chat-book-info-panel {
   display: none;
-  max-height: 40%;
+  max-height: 42%;
   overflow-y: auto;
-  padding: 12px 14px;
-  background-color: var(--bg-card);
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-gold);
   animation: fadeIn 0.2s ease;
+  flex-shrink: 0;
+  -webkit-overflow-scrolling: touch;
 }
 
 .chat-book-info-panel.active {
   display: block;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .book-info-header {
@@ -696,8 +984,8 @@ body {
 }
 
 .book-info-header h4 {
-  font-size: 13px;
-  font-family: var(--font-serif);
+  font-size: 14px;
+  font-family: var(--font-shippori);
   color: var(--accent-gold);
 }
 
@@ -729,10 +1017,10 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  background-color: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.3);
   padding: 5px 8px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
 }
 
 .scene-info-item .scene-tag {
@@ -754,38 +1042,40 @@ body {
 .chat-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 14px 14px;
+  padding: 16px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .chat-msg {
   max-width: 88%;
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-size: 13px;
-  line-height: 1.7;
+  padding: 12px 15px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.75;
   word-break: break-word;
 }
 
 .ai-msg {
-  background-color: var(--bg-card);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   align-self: flex-start;
   color: var(--text-main);
-  font-family: var(--font-sans);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 
 .user-msg {
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #fff;
   align-self: flex-end;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
 }
 
 /* AI回答の美しい文学的Markdown組版 */
 .ai-msg p {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .ai-msg p:last-child {
@@ -798,31 +1088,32 @@ body {
 }
 
 .ai-msg ul, .ai-msg ol {
-  margin: 6px 0 10px 18px;
+  margin: 6px 0 12px 18px;
 }
 
 .ai-msg li {
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .ai-msg h4 {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--accent-blue);
-  margin: 10px 0 4px;
+  margin: 12px 0 6px;
   border-bottom: 1px solid rgba(56, 189, 248, 0.2);
   padding-bottom: 2px;
 }
 
 /* クイック分析アクションバー（ワンタップ考察） */
 .chat-quick-chips {
-  padding: 6px 12px;
-  background-color: rgba(18, 21, 28, 0.85);
+  padding: 8px 12px;
+  background: rgba(10, 14, 22, 0.95);
   border-top: 1px solid var(--border-subtle);
   display: flex;
   gap: 6px;
   overflow-x: auto;
   white-space: nowrap;
+  flex-shrink: 0;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -831,12 +1122,12 @@ body {
 }
 
 .quick-chip-btn {
-  background-color: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: var(--accent-gold-subtle);
+  border: 1px solid var(--border-gold);
   color: #fef08a;
-  padding: 5px 10px;
-  border-radius: 14px;
-  font-size: 11px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 11.5px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
@@ -848,20 +1139,21 @@ body {
 
 .quick-chip-btn:active {
   transform: scale(0.95);
-  background-color: rgba(245, 158, 11, 0.22);
+  background: rgba(245, 158, 11, 0.25);
 }
 
 .chip-icon {
   font-size: 12px;
 }
 
-/* 入力エリア */
+/* 入力エリア（キーボード追従） */
 .chat-input-area {
   padding: 8px 12px calc(var(--safe-bottom) + 6px);
-  background-color: var(--bg-card);
+  background: rgba(14, 18, 26, 0.98);
   border-top: 1px solid var(--border-subtle);
   display: flex;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .chat-input-area input {
@@ -869,15 +1161,20 @@ body {
   background-color: var(--bg-deep);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
-  padding: 8px 12px;
-  border-radius: 18px;
-  font-size: 13px;
+  padding: 9px 14px;
+  border-radius: 20px;
+  font-size: 13.5px;
   outline: none;
+  font-family: var(--font-ui);
+}
+
+.chat-input-area input:focus {
+  border-color: var(--accent-gold);
 }
 
 .chat-send-btn {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   background: linear-gradient(135deg, #f59e0b, #d97706);
   border: none;
   border-radius: 50%;
@@ -894,13 +1191,15 @@ body {
    =================================================== */
 .settings-modal {
   display: none;
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   background-color: rgba(0, 0, 0, 0.75);
-  z-index: 110;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 1100;
   align-items: center;
   justify-content: center;
   padding: 20px;
@@ -917,8 +1216,8 @@ body {
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
-  animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+  animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes popIn {
