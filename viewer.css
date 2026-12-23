@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.4] スマホ専用ビューワー・下部コントロールバーの厚みをスリム化し本文表示領域を上下最大化 */
+/* [稼働Ver 作業版 Rev.5] 本棚削除ボタン・戻る導線・作品カルテ・文学的Markdown組版・クイックチップスのスタイル統合 */
 
 :root {
   --bg-deep: #080a0e;
@@ -180,6 +180,7 @@ body {
   transition: transform 0.15s ease, border-color 0.15s ease;
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 
 .book-card:active {
@@ -212,6 +213,32 @@ body {
   color: var(--text-muted);
 }
 
+/* 本棚カードの削除ボタン */
+.book-card-delete-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  background-color: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.book-card-delete-btn:active {
+  transform: scale(0.9);
+  background-color: rgba(239, 68, 68, 0.25);
+}
+
 .book-card-info {
   padding: 8px 10px;
   flex: 1;
@@ -239,7 +266,7 @@ body {
    =================================================== */
 .player-nav {
   height: calc(var(--safe-top) + 48px);
-  padding: var(--safe-top) 14px 0;
+  padding: var(--safe-top) 10px 0;
   background: rgba(18, 21, 28, 0.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -255,15 +282,31 @@ body {
   background: transparent;
   border: none;
   color: var(--text-main);
-  width: 36px;
+  min-width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  padding: 0 6px;
+  gap: 3px;
+}
+
+.nav-btn:active {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.nav-back-shelf-btn {
+  color: var(--text-main);
+  font-size: 12px;
+}
+
+.nav-back-text {
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .nav-title-box {
@@ -414,7 +457,7 @@ body {
   font-weight: 600;
 }
 
-/* 【スリム化された下部コントロールバー】 */
+/* 下部コントロールバー */
 .player-controls {
   padding: 6px 14px calc(var(--safe-bottom) + 6px);
   background: rgba(18, 21, 28, 0.96);
@@ -502,7 +545,7 @@ body {
 }
 
 /* ===================================================
-   読後知的ディスカッションモーダル
+   読後知的ディスカッションモーダル（文学サロン＆読書ノート）
    =================================================== */
 .chat-modal {
   display: none;
@@ -522,7 +565,7 @@ body {
 
 .chat-modal-content {
   width: 100%;
-  height: 80%;
+  height: 85%;
   background-color: var(--bg-surface);
   border-radius: 20px 20px 0 0;
   display: flex;
@@ -537,21 +580,82 @@ body {
 }
 
 .chat-header {
-  padding: 14px 18px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  background-color: rgba(18, 21, 28, 0.98);
 }
 
-.chat-header-title {
+.chat-header-left {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
+.chat-nav-back-btn {
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  padding: 4px 8px;
+  border-radius: 14px;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.chat-nav-back-btn:active {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.chat-header-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chat-header-title h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .ai-sparkle {
-  font-size: 18px;
+  font-size: 16px;
+}
+
+.chat-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chat-tool-btn {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.chat-tool-btn:active {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.chat-tool-btn.danger {
+  color: #ef4444;
+  padding: 4px 6px;
 }
 
 .chat-close-btn {
@@ -560,23 +664,109 @@ body {
   font-size: 24px;
   color: var(--text-muted);
   cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
 }
 
+/* 作品カルテ（情報オーバーレイパネル） */
+.chat-book-info-panel {
+  display: none;
+  max-height: 40%;
+  overflow-y: auto;
+  padding: 12px 14px;
+  background-color: var(--bg-card);
+  border-bottom: 1px solid var(--border-subtle);
+  animation: fadeIn 0.2s ease;
+}
+
+.chat-book-info-panel.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.book-info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.book-info-header h4 {
+  font-size: 13px;
+  font-family: var(--font-serif);
+  color: var(--accent-gold);
+}
+
+.info-author-badge {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.book-info-stats {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.book-info-scenes-section h5 {
+  font-size: 11px;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.book-info-scenes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scene-info-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: rgba(0, 0, 0, 0.2);
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.scene-info-item .scene-tag {
+  font-size: 10px;
+  color: var(--accent-gold);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.scene-info-item .scene-cap {
+  font-size: 11px;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* メッセージ表示エリア */
 .chat-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 18px;
+  padding: 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 .chat-msg {
-  max-width: 82%;
-  padding: 11px 15px;
+  max-width: 88%;
+  padding: 10px 14px;
   border-radius: 12px;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.7;
+  word-break: break-word;
 }
 
 .ai-msg {
@@ -584,6 +774,7 @@ body {
   border: 1px solid var(--border-subtle);
   align-self: flex-start;
   color: var(--text-main);
+  font-family: var(--font-sans);
 }
 
 .user-msg {
@@ -592,8 +783,81 @@ body {
   align-self: flex-end;
 }
 
+/* AI回答の美しい文学的Markdown組版 */
+.ai-msg p {
+  margin-bottom: 10px;
+}
+
+.ai-msg p:last-child {
+  margin-bottom: 0;
+}
+
+.ai-msg strong {
+  color: var(--accent-gold);
+  font-weight: 600;
+}
+
+.ai-msg ul, .ai-msg ol {
+  margin: 6px 0 10px 18px;
+}
+
+.ai-msg li {
+  margin-bottom: 4px;
+}
+
+.ai-msg h4 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-blue);
+  margin: 10px 0 4px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+  padding-bottom: 2px;
+}
+
+/* クイック分析アクションバー（ワンタップ考察） */
+.chat-quick-chips {
+  padding: 6px 12px;
+  background-color: rgba(18, 21, 28, 0.85);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-quick-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-chip-btn {
+  background-color: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fef08a;
+  padding: 5px 10px;
+  border-radius: 14px;
+  font-size: 11px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.quick-chip-btn:active {
+  transform: scale(0.95);
+  background-color: rgba(245, 158, 11, 0.22);
+}
+
+.chip-icon {
+  font-size: 12px;
+}
+
+/* 入力エリア */
 .chat-input-area {
-  padding: 10px 14px calc(var(--safe-bottom) + 6px);
+  padding: 8px 12px calc(var(--safe-bottom) + 6px);
   background-color: var(--bg-card);
   border-top: 1px solid var(--border-subtle);
   display: flex;
@@ -622,6 +886,7 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* ===================================================
