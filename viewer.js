@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.2] version.js連携・句点息継ぎ（ポーズ間隔）待機制御エンジン統合
+// [稼働Ver 作業版 Rev.3] 設定モーダル制御・Gemini APIキー端末内永続化＆読後対話即時連動
 
 // アプリケーション状態
 const viewerState = {
@@ -25,6 +25,7 @@ const vDom = {
   shelfView: document.getElementById("shelfView"),
   playerView: document.getElementById("playerView"),
   importBtn: document.getElementById("importBtn"),
+  settingsBtn: document.getElementById("settingsBtn"),
   zipFileInput: document.getElementById("zipFileInput"),
   shelfEmptyState: document.getElementById("shelfEmptyState"),
   bookGrid: document.getElementById("bookGrid"),
@@ -54,6 +55,11 @@ const vDom = {
   chatMessages: document.getElementById("chatMessages"),
   chatInput: document.getElementById("chatInput"),
   chatSendBtn: document.getElementById("chatSendBtn"),
+  settingsModal: document.getElementById("settingsModal"),
+  settingsCloseBtn: document.getElementById("settingsCloseBtn"),
+  geminiApiKeyInput: document.getElementById("geminiApiKeyInput"),
+  saveApiKeyBtn: document.getElementById("saveApiKeyBtn"),
+  settingsStatusMsg: document.getElementById("settingsStatusMsg"),
   audioPlayer: document.getElementById("viewerAudioPlayer")
 };
 
@@ -134,6 +140,16 @@ function setupEventListeners() {
   vDom.importBtn.addEventListener("click", () => vDom.zipFileInput.click());
   vDom.zipFileInput.addEventListener("change", handleZipFileSelect);
 
+  if (vDom.settingsBtn) {
+    vDom.settingsBtn.addEventListener("click", openSettingsModal);
+  }
+  if (vDom.settingsCloseBtn) {
+    vDom.settingsCloseBtn.addEventListener("click", closeSettingsModal);
+  }
+  if (vDom.saveApiKeyBtn) {
+    vDom.saveApiKeyBtn.addEventListener("click", saveGeminiApiKey);
+  }
+
   vDom.backToShelfBtn.addEventListener("click", () => {
     stopPlayback();
     showShelfView();
@@ -191,6 +207,42 @@ function clearPauseTimer() {
     clearTimeout(viewerState.pauseTimerId);
     viewerState.pauseTimerId = null;
   }
+}
+
+// ===================================================
+// 設定モーダル（Gemini APIキー管理）
+// ===================================================
+function openSettingsModal() {
+  const currentKey = localStorage.getItem("aozora_gemini_api_key") || "";
+  if (vDom.geminiApiKeyInput) {
+    vDom.geminiApiKeyInput.value = currentKey;
+  }
+  if (vDom.settingsStatusMsg) {
+    vDom.settingsStatusMsg.textContent = "";
+  }
+  if (vDom.settingsModal) {
+    vDom.settingsModal.classList.add("active");
+  }
+}
+
+function closeSettingsModal() {
+  if (vDom.settingsModal) {
+    vDom.settingsModal.classList.remove("active");
+  }
+}
+
+function saveGeminiApiKey() {
+  const key = vDom.geminiApiKeyInput ? vDom.geminiApiKeyInput.value.trim() : "";
+  localStorage.setItem("aozora_gemini_api_key", key);
+
+  if (vDom.settingsStatusMsg) {
+    vDom.settingsStatusMsg.textContent = key ? "APIキーを正常に保存しました。" : "APIキーを解除しました。";
+    vDom.settingsStatusMsg.style.color = "#10b981";
+  }
+
+  setTimeout(() => {
+    closeSettingsModal();
+  }, 700);
 }
 
 // ===================================================
@@ -599,7 +651,10 @@ async function handleChatSend() {
 
   const savedApiKey = localStorage.getItem("aozora_gemini_api_key") || "";
   if (!savedApiKey) {
-    appendChatMessage("ai", "※Gemini APIキーが設定されていません。PCの文学スタジオ画面でAPIキーを入力するか、設定を行ってください。");
+    appendChatMessage(
+      "ai",
+      "※Gemini APIキーが設定されていません。本棚画面右上の「⚙️（設定）」アイコンからAPIキーを登録すると、読後ディスカッションが行えるようになります。"
+    );
     return;
   }
 
