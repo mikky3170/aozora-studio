@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.3] 本棚ヘッダー設定ボタン＆Gemini APIキー設定モーダル新設 -->
+<!-- [稼働Ver 作業版 Rev.4] 本棚作品削除UI・朗読/対話の戻る導線・読書ノート・クイック分析・作品情報カルテの統合新設 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -26,7 +26,7 @@
       <div class="brand-title">
         <span class="brand-icon">文</span>
         <h1>名作本棚</h1>
-        <span class="shelf-ver-badge" id="shelfVerBadge">v1.0.0</span>
+        <span class="shelf-ver-badge" id="shelfVerBadge">v1.2.0</span>
       </div>
       <div class="shelf-header-actions">
         <button class="btn-settings" id="settingsBtn" title="設定 (Gemini APIキー等)">
@@ -59,10 +59,11 @@
   <div id="playerView" class="view-container">
     <!-- ナビゲーションバー -->
     <header class="player-nav">
-      <button class="nav-btn" id="backToShelfBtn" title="本棚に戻る">
+      <button class="nav-btn nav-back-shelf-btn" id="backToShelfBtn" title="本棚に戻る">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M15 18l-6-6 6-6"/>
         </svg>
+        <span class="nav-back-text">本棚</span>
       </button>
       <div class="nav-title-box">
         <span class="nav-title" id="bookNavTitle">走れメロス</span>
@@ -129,24 +130,87 @@
     </footer>
   </div>
 
-  <!-- 読後知的ディスカッションモーダル -->
+  <!-- 読後知的ディスカッションモーダル（文学サロン＆読書ノート） -->
   <div id="chatModal" class="chat-modal">
     <div class="chat-modal-content">
       <header class="chat-header">
-        <div class="chat-header-title">
-          <span class="ai-sparkle">✨</span>
-          <h3>読後ディスカッション</h3>
+        <div class="chat-header-left">
+          <button class="chat-nav-back-btn" id="chatBackBtn" title="朗読画面に戻る">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+            <span>朗読</span>
+          </button>
+          <div class="chat-header-title">
+            <span class="ai-sparkle">✨</span>
+            <h3>文学サロン</h3>
+          </div>
         </div>
-        <button class="chat-close-btn" id="chatCloseBtn">&times;</button>
+        <div class="chat-header-actions">
+          <button class="chat-tool-btn" id="chatInfoBtn" title="作品カルテ（作品情報）">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>作品情報</span>
+          </button>
+          <button class="chat-tool-btn" id="chatCopyBtn" title="対話履歴をクリップボードにコピー">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>ノート保存</span>
+          </button>
+          <button class="chat-tool-btn danger" id="chatClearBtn" title="対話履歴をリセット">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+          </button>
+          <button class="chat-close-btn" id="chatCloseBtn" title="閉じる">&times;</button>
+        </div>
       </header>
-      <div class="chat-messages" id="chatMessages">
-        <div class="chat-msg ai-msg">
-          作品を読み終えられたのですね。お疲れ様でした。この作品の余韻や、心に残った登場人物の行動・思想について、ぜひ自由に語り合いましょう。
+
+      <!-- 作品カルテ（情報オーバーレイパネル） -->
+      <section class="chat-book-info-panel" id="chatBookInfoPanel">
+        <div class="book-info-header">
+          <h4 id="infoPanelTitle">作品カルテ</h4>
+          <span class="info-author-badge" id="infoPanelAuthor"></span>
         </div>
+        <div class="book-info-stats" id="infoPanelStats"></div>
+        <div class="book-info-scenes-section">
+          <h5>情景挿絵・名場面一覧</h5>
+          <div class="book-info-scenes-list" id="infoPanelScenesList"></div>
+        </div>
+      </section>
+
+      <!-- チャットメッセージ表示エリア -->
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <!-- クイック分析アクションバー（ワンタップ考察） -->
+      <div class="chat-quick-chips" id="chatQuickChips">
+        <button class="quick-chip-btn" data-type="characters">
+          <span class="chip-icon">👥</span>
+          <span>登場人物の整理</span>
+        </button>
+        <button class="quick-chip-btn" data-type="synopsis">
+          <span class="chip-icon">📖</span>
+          <span>3分あらすじ</span>
+        </button>
+        <button class="quick-chip-btn" data-type="historical">
+          <span class="chip-icon">⏳</span>
+          <span>時代背景と風俗</span>
+        </button>
+        <button class="quick-chip-btn" data-type="theme">
+          <span class="chip-icon">💡</span>
+          <span>テーマと深層心理</span>
+        </button>
       </div>
+
+      <!-- 入力エリア -->
       <footer class="chat-input-area">
-        <input type="text" id="chatInput" placeholder="感想や疑問を入力してください..." autocomplete="off">
-        <button id="chatSendBtn" class="chat-send-btn">
+        <input type="text" id="chatInput" placeholder="感想、疑問、気になる登場人物などを入力..." autocomplete="off">
+        <button id="chatSendBtn" class="chat-send-btn" title="送信">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
             <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
           </svg>
@@ -167,9 +231,9 @@
       </header>
       <div class="settings-body">
         <div class="settings-group">
-          <label for="geminiApiKeyInput">Gemini APIキー（読後対話用）</label>
+          <label for="geminiApiKeyInput">Gemini APIキー（読後対話・文学サロン用）</label>
           <input type="password" id="geminiApiKeyInput" class="settings-input" placeholder="AIzaSy...">
-          <small class="settings-help">※登録すると読後のAIディスカッション機能がご利用いただけます。キーはお使いの端末内のみに安全に保存されます。</small>
+          <small class="settings-help">※登録すると読後のAI文学サロン（登場人物整理・あらすじ・知的ディスカッション）がご利用いただけます。キーはお使いの端末内のみに安全に保存されます。</small>
         </div>
         <div class="settings-status-msg" id="settingsStatusMsg"></div>
       </div>
