@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.2] バージョン定義をv1.0.0に統一
+// [稼働Ver 作業版 Rev.3] バージョン定義をv1.1.0に統一（3層自律判定＆UI最適化）
 
 /**
  * 青空文庫 VOICEVOX 文学スタジオ & 極上朗読シネマビューワー
@@ -6,13 +6,13 @@
  */
 const APP_VERSION_CONFIG = {
   appTitle: "青空文庫 VOICEVOX 文学スタジオ",
-  systemVersion: "v1.0.0",
-  serverRev: "v1.0.0",
-  studioUIRev: "v1.0.0",
-  studioJSRev: "v1.0.0",
-  viewerRev: "v1.0.0",
+  systemVersion: "v1.1.0",
+  serverRev: "v1.1.0",
+  studioUIRev: "v1.1.0",
+  studioJSRev: "v1.1.0",
+  viewerRev: "v1.1.0",
   releaseDate: "2026-12",
-  build: "1.0.0"
+  build: "1.1.0"
 };
 
 // ブラウザ環境（window）およびサーバー・モジュール環境（Node.js / Pythonパース用）への公開
