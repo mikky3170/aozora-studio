@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.3] 設定モーダル制御・Gemini APIキー端末内永続化＆読後対話即時連動
+// [稼働Ver 作業版 Rev.4] 作品削除・戻る導線・対話IndexedDB永続化・読書ノート・クイック分析・作品カルテ・文学的Markdown組版レンダラー統合
 
 // アプリケーション状態
 const viewerState = {
@@ -13,7 +13,7 @@ const viewerState = {
   isVertical: false,
   audioUrls: new Map(),
   imageUrls: new Map(),
-  chatHistory: []
+  chatHistory: [] // 現在の作品の対話履歴 [{ sender, text, timestamp }]
 };
 
 const SPEED_OPTIONS = [0.8, 1.0, 1.25, 1.5];
@@ -51,8 +51,18 @@ const vDom = {
   nextSentenceBtn: document.getElementById("nextSentenceBtn"),
   chatTriggerBtn: document.getElementById("chatTriggerBtn"),
   chatModal: document.getElementById("chatModal"),
+  chatBackBtn: document.getElementById("chatBackBtn"),
   chatCloseBtn: document.getElementById("chatCloseBtn"),
+  chatInfoBtn: document.getElementById("chatInfoBtn"),
+  chatCopyBtn: document.getElementById("chatCopyBtn"),
+  chatClearBtn: document.getElementById("chatClearBtn"),
+  chatBookInfoPanel: document.getElementById("chatBookInfoPanel"),
+  infoPanelTitle: document.getElementById("infoPanelTitle"),
+  infoPanelAuthor: document.getElementById("infoPanelAuthor"),
+  infoPanelStats: document.getElementById("infoPanelStats"),
+  infoPanelScenesList: document.getElementById("infoPanelScenesList"),
   chatMessages: document.getElementById("chatMessages"),
+  chatQuickChips: document.getElementById("chatQuickChips"),
   chatInput: document.getElementById("chatInput"),
   chatSendBtn: document.getElementById("chatSendBtn"),
   settingsModal: document.getElementById("settingsModal"),
@@ -78,7 +88,7 @@ function initViewerVersion() {
     if (window.APP_VERSION_CONFIG) {
       vDom.shelfVerBadge.textContent = window.APP_VERSION_CONFIG.systemVersion;
     } else {
-      vDom.shelfVerBadge.textContent = "v1.0.0";
+      vDom.shelfVerBadge.textContent = "v1.2.0";
     }
   }
 }
@@ -150,6 +160,7 @@ function setupEventListeners() {
     vDom.saveApiKeyBtn.addEventListener("click", saveGeminiApiKey);
   }
 
+  // プレイヤーから本棚へ戻る
   vDom.backToShelfBtn.addEventListener("click", () => {
     stopPlayback();
     showShelfView();
@@ -176,7 +187,6 @@ function setupEventListeners() {
       const pauseMs = Math.round(viewerState.sentencePause * 1000);
 
       if (pauseMs > 0) {
-        // 設定された秒数だけ息継ぎ（沈黙）を挟んでから次の文へ
         viewerState.pauseTimerId = setTimeout(() => {
           viewerState.pauseTimerId = null;
           if (viewerState.isPlaying) {
@@ -184,7 +194,6 @@ function setupEventListeners() {
           }
         }, pauseMs);
       } else {
-        // 間隔0秒の場合は即座に次へ
         playSentence(viewerState.currentIndex + 1);
       }
     } else {
@@ -193,12 +202,40 @@ function setupEventListeners() {
     }
   });
 
+  // 文学サロン（チャット）の操作
   vDom.chatTriggerBtn.addEventListener("click", () => showChatModal(false));
+  if (vDom.chatBackBtn) {
+    vDom.chatBackBtn.addEventListener("click", hideChatModal);
+  }
   vDom.chatCloseBtn.addEventListener("click", hideChatModal);
-  vDom.chatSendBtn.addEventListener("click", handleChatSend);
+  vDom.chatSendBtn.addEventListener("click", () => handleChatSend());
   vDom.chatInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") handleChatSend();
   });
+
+  // 作品カルテトグル
+  if (vDom.chatInfoBtn) {
+    vDom.chatInfoBtn.addEventListener("click", toggleBookInfoPanel);
+  }
+
+  // 読書ノート操作（クリップボードコピー＆リセット）
+  if (vDom.chatCopyBtn) {
+    vDom.chatCopyBtn.addEventListener("click", handleCopyChatLog);
+  }
+  if (vDom.chatClearBtn) {
+    vDom.chatClearBtn.addEventListener("click", handleClearChatLog);
+  }
+
+  // クイック分析チップス
+  if (vDom.chatQuickChips) {
+    vDom.chatQuickChips.addEventListener("click", (e) => {
+      const btn = e.target.closest(".quick-chip-btn");
+      if (btn) {
+        const type = btn.getAttribute("data-type");
+        handleQuickChipAction(type);
+      }
+    });
+  }
 }
 
 // 息継ぎ待機タイマーのリセット
@@ -299,6 +336,7 @@ async function handleZipFileSelect(e) {
       audioData: audioDataMap,
       imageData: imageDataMap,
       coverBlob: coverBlob,
+      chatHistory: [], // 対話履歴スロット初期化
       createdAt: Date.now()
     };
 
@@ -321,7 +359,7 @@ async function handleZipFileSelect(e) {
 }
 
 // ===================================================
-// 本棚画面の管理
+// 本棚画面の管理（一覧表示・削除）
 // ===================================================
 async function loadBooksFromDB() {
   viewerState.books = await getAllBooksFromDB();
@@ -347,6 +385,11 @@ function renderShelf() {
     }
 
     card.innerHTML = `
+      <button class="book-card-delete-btn" data-id="${b.id}" data-title="${escapeHtml(b.title)}" title="本棚から削除">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </button>
       <div class="book-cover-wrap">${coverHtml}</div>
       <div class="book-card-info">
         <div class="book-card-title">${escapeHtml(b.title)}</div>
@@ -354,9 +397,34 @@ function renderShelf() {
       </div>
     `;
 
+    // 削除ボタンの個別ハンドリング（イベント伝播阻止）
+    const delBtn = card.querySelector(".book-card-delete-btn");
+    delBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleDeleteBook(b.id, b.title);
+    });
+
     card.addEventListener("click", () => openBook(b));
     vDom.bookGrid.appendChild(card);
   });
+}
+
+// 作品の安全削除処理
+async function handleDeleteBook(id, title) {
+  const confirmed = confirm(`『${title}』を本棚から完全に削除しますか？\n（音声・挿絵・読書ノートも安全に消去されます）`);
+  if (!confirmed) return;
+
+  try {
+    await deleteBookFromDB(id);
+    if (viewerState.currentBook && viewerState.currentBook.id === id) {
+      stopPlayback();
+      cleanupBlobUrls();
+      viewerState.currentBook = null;
+    }
+    await loadBooksFromDB();
+  } catch (err) {
+    alert("削除に失敗しました: " + err.message);
+  }
 }
 
 function showShelfView() {
@@ -376,7 +444,7 @@ function openBook(book) {
   clearPauseTimer();
   viewerState.currentBook = book;
   viewerState.currentIndex = 0;
-  viewerState.chatHistory = [];
+  viewerState.chatHistory = Array.isArray(book.chatHistory) ? [...book.chatHistory] : [];
 
   // メモリ内 Blob URL の構築
   cleanupBlobUrls();
@@ -392,8 +460,14 @@ function openBook(book) {
   vDom.bookNavAuthor.textContent = book.author;
   vDom.totalSentenceNum.textContent = `/ ${book.sentences.length}文`;
 
+  // 作品カルテの構築
+  renderBookInfoPanel(book);
+
   // 本文センテンスの描画
   renderTextContent(book.sentences);
+
+  // 読後対話履歴の画面描画
+  renderChatMessagesFromHistory();
 
   showPlayerView();
   playSentence(0);
@@ -457,7 +531,7 @@ function playSentence(index) {
     scrollToActiveSentence();
   }
 
-  // 挿絵の更新（該当文に対応するシーン画像があればシネマスコープに反映）
+  // 挿絵の更新
   updateSceneArtwork(sentence);
 
   // プログレスバー更新
@@ -478,7 +552,6 @@ function playSentence(index) {
       setPlayState(false);
     });
   } else {
-    // 音声がない場合は自動で次へ
     viewerState.pauseTimerId = setTimeout(() => {
       viewerState.pauseTimerId = null;
       if (viewerState.isPlaying) {
@@ -492,7 +565,6 @@ function updateSceneArtwork(sentence) {
   const book = viewerState.currentBook;
   let targetScene = null;
 
-  // 文に対応する挿絵を検索
   for (let i = book.scenes.length - 1; i >= 0; i--) {
     if (sentence.index >= book.scenes[i].target_sentence_index) {
       targetScene = book.scenes[i];
@@ -574,7 +646,6 @@ function togglePlaybackSpeed() {
   vDom.audioPlayer.playbackRate = viewerState.playbackSpeed;
 }
 
-// 句点での息継ぎ・間隔のトグル切り替え（0.0s → 0.3s → 0.6s → 1.0s → 1.5s）
 function togglePauseInterval() {
   const currentIdx = PAUSE_OPTIONS.indexOf(viewerState.sentencePause);
   const nextIdx = (currentIdx + 1) % PAUSE_OPTIONS.length;
@@ -621,7 +692,41 @@ function updateMediaSessionMetadata() {
 }
 
 // ===================================================
-// 読後知的ディスカッション（Gemini対話）
+// 作品カルテ（基本情報オーバーレイ）
+// ===================================================
+function renderBookInfoPanel(book) {
+  if (!vDom.chatBookInfoPanel) return;
+
+  vDom.infoPanelTitle.textContent = book.title;
+  vDom.infoPanelAuthor.textContent = `${book.author} 著`;
+
+  const estMinutes = Math.max(1, Math.round((book.sentences.length * 6) / 60));
+  vDom.infoPanelStats.innerHTML = `
+    <span>全 <strong>${book.sentences.length}</strong> 文</span> | 
+    <span>挿絵 <strong>${book.scenes.length}</strong> 場面</span> | 
+    <span>朗読時間 約 <strong>${estMinutes}</strong> 分</span>
+  `;
+
+  vDom.infoPanelScenesList.innerHTML = "";
+  book.scenes.forEach((sc, idx) => {
+    const item = document.createElement("div");
+    item.className = "scene-info-item";
+    item.innerHTML = `
+      <span class="scene-tag">第${idx + 1}景</span>
+      <span class="scene-cap">${escapeHtml(sc.caption || "情景")}</span>
+    `;
+    vDom.infoPanelScenesList.appendChild(item);
+  });
+}
+
+function toggleBookInfoPanel() {
+  if (vDom.chatBookInfoPanel) {
+    vDom.chatBookInfoPanel.classList.toggle("active");
+  }
+}
+
+// ===================================================
+// 読後知的ディスカッション（文学サロン＆読書ノート）
 // ===================================================
 function showChatModal(autoTrigger = false) {
   vDom.chatModal.classList.add("active");
@@ -632,45 +737,105 @@ function showChatModal(autoTrigger = false) {
 
 function hideChatModal() {
   vDom.chatModal.classList.remove("active");
+  if (vDom.chatBookInfoPanel) {
+    vDom.chatBookInfoPanel.classList.remove("active");
+  }
 }
 
 async function sendGeminiGreeting() {
   const book = viewerState.currentBook;
   if (!book) return;
 
-  const greetingMsg = `『${book.title}』（${book.author} 作）の読了、誠にお疲れ様でした。物語の結末や、心に残った登場人物の生き方について、あなたはどう感じられましたか？`;
-  appendChatMessage("ai", greetingMsg);
+  const greetingMsg = `『${book.title}』（${book.author} 作）の読了、誠にお疲れ様でした。\n\n物語の結末や登場人物の生き方について、あなたはどう感じられましたか？\n下のクイックボタン（**登場人物の整理**や**3分あらすじ**など）からもワンタップでお話しいただけます。`;
+  appendAndSaveChatMessage("ai", greetingMsg);
+}
+
+function renderChatMessagesFromHistory() {
+  vDom.chatMessages.innerHTML = "";
+  if (viewerState.chatHistory.length === 0) {
+    const welcome = `名作文学『${viewerState.currentBook ? escapeHtml(viewerState.currentBook.title) : ""}』へようこそ。\nこの作品の考察、登場人物の心理、時代背景など、何でも自由にお話しください。`;
+    const el = document.createElement("div");
+    el.className = "chat-msg ai-msg";
+    el.innerHTML = renderMarkdownToHtml(welcome);
+    vDom.chatMessages.appendChild(el);
+  } else {
+    viewerState.chatHistory.forEach((msg) => {
+      const el = document.createElement("div");
+      el.className = `chat-msg ${msg.sender}-msg`;
+      el.innerHTML = msg.sender === "ai" ? renderMarkdownToHtml(msg.text) : escapeHtml(msg.text).replace(/\n/g, "<br>");
+      vDom.chatMessages.appendChild(el);
+    });
+  }
+  vDom.chatMessages.scrollTop = vDom.chatMessages.scrollHeight;
+}
+
+// クイック分析チップの実行
+async function handleQuickChipAction(type) {
+  const book = viewerState.currentBook;
+  if (!book) return;
+
+  let queryLabel = "";
+  let queryPrompt = "";
+
+  if (type === "characters") {
+    queryLabel = "👥 主な登場人物と関係性を整理してください。";
+    queryPrompt = `この名作『${book.title}』に登場する主要人物の性格、立場、人物相関図を、箇条書き（- ）と太字（**）を使って分かりやすく構造化して整理・解説してください。`;
+  } else if (type === "synopsis") {
+    queryLabel = "📖 物語の要約（3分あらすじ）を教えてください。";
+    queryPrompt = `この名作『${book.title}』の物語の発端・劇的な展開・結末を、3分で深く理解できるように、要点を太字で強調しながら情景豊かに要約してください。`;
+  } else if (type === "historical") {
+    queryLabel = "⏳ 作品の時代背景や当時の風俗について解説してください。";
+    queryPrompt = `この名作『${book.title}』が執筆された時代、または舞台となった時代の歴史的背景、当時の人々の倫理観や風俗文化について、作品の理解が深まるよう詳しく解説してください。`;
+  } else if (type === "theme") {
+    queryLabel = "💡 著者が込めた深層心理や哲学的テーマは何ですか？";
+    queryPrompt = `この名作『${book.title}』を通じて、著者『${book.author}』が読者に問いかけたかった本質的なテーマ、人間の心理の深淵、象徴的なメッセージについて深く考察してください。`;
+  }
+
+  await executeChatPipeline(queryLabel, queryPrompt);
 }
 
 async function handleChatSend() {
   const userText = vDom.chatInput.value.trim();
   if (!userText) return;
 
-  appendChatMessage("user", userText);
   vDom.chatInput.value = "";
+  await executeChatPipeline(userText, userText);
+}
 
+// Gemini API対話パイプライン
+async function executeChatPipeline(displayUserText, systemQueryPrompt) {
   const savedApiKey = localStorage.getItem("aozora_gemini_api_key") || "";
+  appendAndSaveChatMessage("user", displayUserText);
+
   if (!savedApiKey) {
-    appendChatMessage(
+    appendAndSaveChatMessage(
       "ai",
-      "※Gemini APIキーが設定されていません。本棚画面右上の「⚙️（設定）」アイコンからAPIキーを登録すると、読後ディスカッションが行えるようになります。"
+      "※Gemini APIキーが設定されていません。\n本棚画面右上の「⚙️（設定）」アイコンからAPIキーを登録すると、文学サロン（読後ディスカッション・登場人物整理・あらすじ等）がすぐにご利用いただけます。"
     );
     return;
   }
 
-  const thinkingId = appendChatMessage("ai", "思考中...");
+  const thinkingId = appendTempThinkingMessage();
 
   try {
     const book = viewerState.currentBook;
     const prompt = `
-あなたは文学の深い造詣を持つ知的な批評家・読書パートナーです。
-読者は名作文学『${book.title}』（${book.author} 著）を最後まで朗読で鑑賞し終えました。
-読者の以下の感想や疑問に対して、作品のテーマ、歴史的背景、登場人物の倫理観や心理に寄り添いながら、知的で味わい深い対話を日本語で返答してください。
+あなたは文学の深い造詣を持つ、親切で知性豊かな文学サロンの案内人・読書パートナーです。
+読者は名作文学『${book.title}』（${book.author} 著、全${book.sentences.length}文）を朗読シネマで鑑賞しています。
 
-読者の発言:
-${userText}
+読者の以下の発言・リクエストに対して、作品のテーマ、時代背景、登場人物の心理に寄り添いながら、美しく味わい深い日本語で返答してください。
+
+【出力フォーマットの厳格ルール】
+1. スマホ画面で快適に読めるよう、段落ごとに必ず空行を1行空けてください。
+2. 重要なキーワードや登場人物名は **太字** で強調してください。
+3. 項目や要点は - 箇条書き を用いて美しく整理してください。
+4. 批評家としての上から目線ではなく、文学を愛する良き対話相手として丁寧かつ知的に語りかけてください。
+
+読者のリクエスト:
+${systemQueryPrompt}
 `;
 
+    // 厳格固定モデル（主軸: gemini-3.5-flash-lite / バックアップ: gemini-flash-lite-latest）
     const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
     let aiResponse = "";
 
@@ -695,26 +860,140 @@ ${userText}
       }
     }
 
-    const aiEl = document.getElementById(thinkingId);
-    if (aiEl) {
-      aiEl.textContent = aiResponse || "通信に失敗しました。もう一度お試しください。";
-    }
+    removeTempThinkingMessage(thinkingId);
+
+    const finalText = aiResponse || "通信に失敗しました。時間をおいてもう一度お試しください。";
+    appendAndSaveChatMessage("ai", finalText);
 
   } catch (err) {
-    const aiEl = document.getElementById(thinkingId);
-    if (aiEl) aiEl.textContent = "対話エラー: " + err.message;
+    removeTempThinkingMessage(thinkingId);
+    appendAndSaveChatMessage("ai", "対話エラーが発生しました: " + err.message);
   }
 }
 
-function appendChatMessage(sender, text) {
-  const msgId = `msg_${Date.now()}_${Math.random()}`;
+// 対話メッセージの追加とIndexedDBへの自動永続化
+function appendAndSaveChatMessage(sender, text) {
+  const msgObj = { sender, text, timestamp: Date.now() };
+  viewerState.chatHistory.push(msgObj);
+
+  // IndexedDBに保存
+  if (viewerState.currentBook) {
+    viewerState.currentBook.chatHistory = viewerState.chatHistory;
+    saveBookToDB(viewerState.currentBook).catch((e) => console.warn("Failed to persist chat:", e));
+  }
+
+  // DOMにレンダリング
   const el = document.createElement("div");
   el.className = `chat-msg ${sender}-msg`;
-  el.id = msgId;
-  el.textContent = text;
+  el.innerHTML = sender === "ai" ? renderMarkdownToHtml(text) : escapeHtml(text).replace(/\n/g, "<br>");
   vDom.chatMessages.appendChild(el);
   vDom.chatMessages.scrollTop = vDom.chatMessages.scrollHeight;
-  return msgId;
+}
+
+function appendTempThinkingMessage() {
+  const tempId = `temp_thinking_${Date.now()}`;
+  const el = document.createElement("div");
+  el.className = "chat-msg ai-msg";
+  el.id = tempId;
+  el.textContent = "思考中...";
+  vDom.chatMessages.appendChild(el);
+  vDom.chatMessages.scrollTop = vDom.chatMessages.scrollHeight;
+  return tempId;
+}
+
+function removeTempThinkingMessage(tempId) {
+  const el = document.getElementById(tempId);
+  if (el) el.remove();
+}
+
+// 読書ノート（対話ログコピー）
+function handleCopyChatLog() {
+  if (viewerState.chatHistory.length === 0) {
+    alert("コピーする対話履歴がまだありません。");
+    return;
+  }
+
+  const book = viewerState.currentBook;
+  const header = `【読書ノート】『${book.title}』（${book.author} 著） 文学サロン対話記録\n記録日時: ${new Date().toLocaleString()}\n----------------------------------------\n\n`;
+  const body = viewerState.chatHistory.map((m) => {
+    const role = m.sender === "user" ? "【読者】" : "【文学サロン】";
+    return `${role}\n${m.text}\n`;
+  }).join("\n");
+
+  const fullText = header + body;
+  navigator.clipboard.writeText(fullText).then(() => {
+    alert("対話記録をクリップボードにコピーしました！\nメモ帳などにそのまま貼り付けて保存できます。");
+  }).catch(() => {
+    alert("クリップボードへのコピーに失敗しました。");
+  });
+}
+
+// 対話履歴のリセット
+async function handleClearChatLog() {
+  if (viewerState.chatHistory.length === 0) return;
+  const ok = confirm("この作品の対話履歴（読書ノート）をすべて消去して初期化しますか？");
+  if (!ok) return;
+
+  viewerState.chatHistory = [];
+  if (viewerState.currentBook) {
+    viewerState.currentBook.chatHistory = [];
+    await saveBookToDB(viewerState.currentBook);
+  }
+  renderChatMessagesFromHistory();
+}
+
+// ===================================================
+// 美しい文学Markdownレンダラー（安全なXSS対策込み）
+// ===================================================
+function renderMarkdownToHtml(markdown) {
+  if (!markdown) return "";
+
+  // 1. 基本エスケープ（XSS防止）
+  let safe = escapeHtml(markdown);
+
+  // 2. 見出し (#### や ###)
+  safe = safe.replace(/^### (.*$)/gim, "<h4>$1</h4>");
+  safe = safe.replace(/^#### (.*$)/gim, "<h4>$1</h4>");
+
+  // 3. 太字 (**太字**)
+  safe = safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+
+  // 4. 段落とリストの処理
+  const lines = safe.split(/\r?\n/);
+  let html = "";
+  let inList = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      if (!inList) {
+        html += "<ul>";
+        inList = true;
+      }
+      html += `<li>${line.substring(2)}</li>`;
+    } else {
+      if (inList) {
+        html += "</ul>";
+        inList = false;
+      }
+
+      if (line === "") {
+        // 空行は段落の区切り
+        continue;
+      } else if (line.startsWith("<h4>")) {
+        html += line;
+      } else {
+        html += `<p>${line}</p>`;
+      }
+    }
+  }
+
+  if (inList) {
+    html += "</ul>";
+  }
+
+  return html;
 }
 
 // 安全なJSONパース
