@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.5] 極上シネマUI・厳選5書体GoogleFontsロード・読書設定Aaパレット・しおり進捗＆フルスクリーン対話空間の統合 -->
+<!-- [稼働Ver 作業版 Rev.6] ワンタップ校正メモ・候補一覧モーダル＆PC制作スタジオ連携データ書き出しUI追加 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -30,7 +30,7 @@
           <h1>名作本棚</h1>
           <span class="brand-sub">CINEMA LOUNGE</span>
         </div>
-        <span class="shelf-ver-badge" id="shelfVerBadge">v1.3.0</span>
+        <span class="shelf-ver-badge" id="shelfVerBadge">v1.4.0</span>
       </div>
       <div class="shelf-header-actions">
         <button class="btn-settings" id="settingsBtn" title="設定 (Gemini APIキー等)">
@@ -202,6 +202,10 @@
           </div>
         </div>
         <div class="chat-header-actions">
+          <!-- 校正候補一覧ボタン新設 -->
+          <button class="chat-tool-btn" id="chatCorrectionBtn" title="スマホでチェックした校正候補一覧">
+            <span>🔖 校正メモ (<span id="chatCorrectionCount">0</span>)</span>
+          </button>
           <button class="chat-tool-btn" id="chatInfoBtn" title="作品カルテ（作品情報）">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"></circle>
@@ -225,6 +229,22 @@
           <button class="chat-close-btn" id="chatCloseBtn" title="閉じる">&times;</button>
         </div>
       </header>
+
+      <!-- 校正候補管理オーバーレイパネル新設 -->
+      <section class="chat-correction-panel" id="chatCorrectionPanel">
+        <div class="correction-panel-header">
+          <h4>校正候補チェックリスト</h4>
+          <span class="correction-count-badge" id="panelCorrectionCountBadge">0 箇所</span>
+        </div>
+        <p class="correction-panel-desc">
+          朗読中に「⚠️」を押してマークしたセンテンスです。PCの制作スタジオに取り込んで検証・単語帳登録を行えます。
+        </p>
+        <div class="correction-items-list" id="correctionItemsList"></div>
+        <div class="correction-panel-actions">
+          <button class="btn-correction-action btn-export-json" id="exportCorrectionJsonBtn">📥 PC連携用JSON書き出し</button>
+          <button class="btn-correction-action btn-copy-report" id="copyCorrectionReportBtn">📋 レポートをコピー</button>
+        </div>
+      </section>
 
       <!-- 作品カルテ（情報オーバーレイパネル） -->
       <section class="chat-book-info-panel" id="chatBookInfoPanel">
