@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.5] 局所スクロール刷新・しおり自動レジューム・WakeLock・バックグラウンド連続再生・5書体＆サイズパレット・VisualViewport追従統合
+// [稼働Ver 作業版 Rev.6] ワンタップ校正メモ・候補保存＆PC制作スタジオ連携データ書き出しロジック統合
 
 // アプリケーション状態
 const viewerState = {
@@ -14,6 +14,7 @@ const viewerState = {
   audioUrls: new Map(),
   imageUrls: new Map(),
   chatHistory: [], // 対話履歴 [{ sender, text, timestamp }]
+  corrections: new Set(), // 校正候補センテンスインデックスのセット
   wakeLock: null, // Screen Wake Lock
   audioCtx: null, // Web Audio Context (バックグラウンド連続再生キープアライブ用)
   currentFont: "shippori",
@@ -60,6 +61,13 @@ const vDom = {
   chatModal: document.getElementById("chatModal"),
   chatBackBtn: document.getElementById("chatBackBtn"),
   chatCloseBtn: document.getElementById("chatCloseBtn"),
+  chatCorrectionBtn: document.getElementById("chatCorrectionBtn"),
+  chatCorrectionCount: document.getElementById("chatCorrectionCount"),
+  chatCorrectionPanel: document.getElementById("chatCorrectionPanel"),
+  panelCorrectionCountBadge: document.getElementById("panelCorrectionCountBadge"),
+  correctionItemsList: document.getElementById("correctionItemsList"),
+  exportCorrectionJsonBtn: document.getElementById("exportCorrectionJsonBtn"),
+  copyCorrectionReportBtn: document.getElementById("copyCorrectionReportBtn"),
   chatInfoBtn: document.getElementById("chatInfoBtn"),
   chatCopyBtn: document.getElementById("chatCopyBtn"),
   chatClearBtn: document.getElementById("chatClearBtn"),
@@ -98,7 +106,7 @@ function initViewerVersion() {
     if (window.APP_VERSION_CONFIG) {
       vDom.shelfVerBadge.textContent = window.APP_VERSION_CONFIG.systemVersion;
     } else {
-      vDom.shelfVerBadge.textContent = "v1.3.0";
+      vDom.shelfVerBadge.textContent = "v1.4.0";
     }
   }
 }
@@ -116,14 +124,12 @@ function applyTypography(font, size) {
   localStorage.setItem("aozora_viewer_font", font);
   localStorage.setItem("aozora_viewer_size", size);
 
-  // body クラスの更新
   document.body.classList.remove("font-shippori", "font-noto-serif", "font-klee", "font-zen-maru", "font-noto-sans");
   document.body.classList.add(`font-${font}`);
 
   document.body.classList.remove("size-small", "size-medium", "size-large", "size-xlarge");
   document.body.classList.add(`size-${size}`);
 
-  // パレットのactive状態更新
   document.querySelectorAll(".font-item-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-font") === font);
   });
@@ -245,7 +251,7 @@ function setupEventListeners() {
 
   vDom.progressWrapper.addEventListener("click", handleProgressClick);
 
-  // 1文の音声が終了した時のイベント（画面消灯時でも止まらない連続再生ロジック）
+  // 1文の音声が終了した時のイベント
   vDom.audioPlayer.addEventListener("ended", () => {
     clearPauseTimer();
 
@@ -253,7 +259,6 @@ function setupEventListeners() {
       const pauseMs = Math.round(viewerState.sentencePause * 1000);
 
       if (pauseMs > 0) {
-        // バックグラウンドでも動作を維持するためタイマー待機
         viewerState.pauseTimerId = setTimeout(() => {
           viewerState.pauseTimerId = null;
           if (viewerState.isPlaying) {
@@ -261,7 +266,6 @@ function setupEventListeners() {
           }
         }, pauseMs);
       } else {
-        // 0秒間隔時は同期的に即座に次へ遷移（iOS Safariバックグラウンド完全維持）
         playSentence(viewerState.currentIndex + 1);
       }
     } else {
@@ -284,6 +288,17 @@ function setupEventListeners() {
   // 作品カルテトグル
   if (vDom.chatInfoBtn) {
     vDom.chatInfoBtn.addEventListener("click", toggleBookInfoPanel);
+  }
+
+  // 校正メモパネルトグル＆アクション
+  if (vDom.chatCorrectionBtn) {
+    vDom.chatCorrectionBtn.addEventListener("click", toggleCorrectionPanel);
+  }
+  if (vDom.exportCorrectionJsonBtn) {
+    vDom.exportCorrectionJsonBtn.addEventListener("click", exportCorrectionsToJSON);
+  }
+  if (vDom.copyCorrectionReportBtn) {
+    vDom.copyCorrectionReportBtn.addEventListener("click", copyCorrectionReportText);
   }
 
   // 読書ノート操作
@@ -370,7 +385,6 @@ function setupVisualViewportHandler() {
     if (!vDom.chatModal.classList.contains("active")) return;
     const offset = window.innerHeight - window.visualViewport.height;
     if (offset > 50) {
-      // ソフトウェアキーボード表示時
       vDom.chatInputArea.style.transform = `translateY(-${offset}px)`;
     } else {
       vDom.chatInputArea.style.transform = "translateY(0px)";
@@ -460,7 +474,8 @@ async function handleZipFileSelect(e) {
       audioData: audioDataMap,
       imageData: imageDataMap,
       coverBlob: coverBlob,
-      lastIndex: 0, // しおり（前回読んだ位置）
+      lastIndex: 0,
+      corrections: [], // 校正マークされたセンテンス番号のリスト
       chatHistory: [],
       createdAt: Date.now()
     };
@@ -513,6 +528,9 @@ function renderShelf() {
     const total = b.sentences ? b.sentences.length : 1;
     const pct = Math.min(100, Math.round(((lastIdx + 1) / total) * 100));
 
+    const corrCount = Array.isArray(b.corrections) ? b.corrections.length : 0;
+    const corrBadge = corrCount > 0 ? `<span class="book-card-corr-badge">⚠️ ${corrCount}件</span>` : "";
+
     card.innerHTML = `
       <button class="book-card-delete-btn" data-id="${b.id}" data-title="${escapeHtml(b.title)}" title="本棚から削除">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -527,7 +545,10 @@ function renderShelf() {
         <div class="book-card-title">${escapeHtml(b.title)}</div>
         <div class="book-card-footer">
           <span class="book-card-author">${escapeHtml(b.author)}</span>
-          <span class="book-card-bookmark-badge">${pct}% 読了</span>
+          <div class="book-card-badges">
+            ${corrBadge}
+            <span class="book-card-bookmark-badge">${pct}% 読了</span>
+          </div>
         </div>
       </div>
     `;
@@ -544,7 +565,7 @@ function renderShelf() {
 }
 
 async function handleDeleteBook(id, title) {
-  const confirmed = confirm(`『${title}』を本棚から完全に削除しますか？\n（音声・挿絵・読書ノートも安全に消去されます）`);
+  const confirmed = confirm(`『${title}』を本棚から完全に削除しますか？\n（音声・挿絵・校正メモ・読書ノートも安全に消去されます）`);
   if (!confirmed) return;
 
   try {
@@ -563,7 +584,7 @@ async function handleDeleteBook(id, title) {
 function showShelfView() {
   vDom.playerView.classList.remove("active");
   vDom.shelfView.classList.add("active");
-  loadBooksFromDB(); // しおり読了率の最新化
+  loadBooksFromDB();
 }
 
 function showPlayerView() {
@@ -572,20 +593,19 @@ function showPlayerView() {
 }
 
 // ===================================================
-// 読書画面の起動とレンダリング（しおりレジューム機能）
+// 読書画面の起動とレンダリング（しおり＆校正候補復元）
 // ===================================================
 function openBook(book) {
   clearPauseTimer();
   initAudioContextKeepAlive();
   viewerState.currentBook = book;
   viewerState.chatHistory = Array.isArray(book.chatHistory) ? [...book.chatHistory] : [];
+  viewerState.corrections = new Set(Array.isArray(book.corrections) ? book.corrections : []);
 
-  // しおり位置の復元（前回読んだ位置があればそこから再開）
   const resumeIndex = (typeof book.lastIndex === "number" && book.lastIndex >= 0 && book.lastIndex < book.sentences.length)
     ? book.lastIndex
     : 0;
 
-  // メモリ内 Blob URL の構築
   cleanupBlobUrls();
   for (const path in book.audioData) {
     viewerState.audioUrls.set(path, URL.createObjectURL(book.audioData[path]));
@@ -594,18 +614,13 @@ function openBook(book) {
     viewerState.imageUrls.set(path, URL.createObjectURL(book.imageData[path]));
   }
 
-  // ナビゲーション表示更新
   vDom.bookNavTitle.textContent = book.title;
   vDom.bookNavAuthor.textContent = book.author;
   vDom.totalSentenceNum.textContent = `/ ${book.sentences.length}文`;
 
-  // 作品カルテ構築
   renderBookInfoPanel(book);
-
-  // 本文センテンス描画
   renderTextContent(book.sentences);
-
-  // 読後対話履歴の描画
+  updateCorrectionBadgeCount();
   renderChatMessagesFromHistory();
 
   showPlayerView();
@@ -619,19 +634,73 @@ function cleanupBlobUrls() {
   viewerState.imageUrls.clear();
 }
 
+// センテンス描画（校正ピンボタン＆マーク状態反映）
 function renderTextContent(sentences) {
   vDom.textContent.innerHTML = "";
   sentences.forEach((s) => {
     const el = document.createElement("div");
     el.className = "viewer-sentence";
     el.id = `v-sentence-${s.index}`;
-    el.innerHTML = s.display_text;
-    el.addEventListener("click", () => {
+    if (viewerState.corrections.has(s.index)) {
+      el.classList.add("has-correction");
+    }
+
+    el.innerHTML = `
+      <div class="sentence-text-body">${s.display_text}</div>
+      <button class="sentence-corr-btn ${viewerState.corrections.has(s.index) ? 'marked' : ''}" data-index="${s.index}" title="この文の読み方を校正候補にチェック">
+        <span class="corr-icon">⚠️</span>
+      </button>
+    `;
+
+    // 本文クリックでその文へ移動・試聴
+    el.querySelector(".sentence-text-body").addEventListener("click", () => {
       clearPauseTimer();
       playSentence(s.index);
     });
+
+    // 校正ピンのトグル
+    el.querySelector(".sentence-corr-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleSentenceCorrection(s.index);
+    });
+
     vDom.textContent.appendChild(el);
   });
+}
+
+// 【ワンタップ校正候補のトグル処理】
+async function toggleSentenceCorrection(index) {
+  if (viewerState.corrections.has(index)) {
+    viewerState.corrections.delete(index);
+  } else {
+    viewerState.corrections.add(index);
+  }
+
+  // UI反映
+  const el = document.getElementById(`v-sentence-${index}`);
+  if (el) {
+    el.classList.toggle("has-correction", viewerState.corrections.has(index));
+    const btn = el.querySelector(".sentence-corr-btn");
+    if (btn) btn.classList.toggle("marked", viewerState.corrections.has(index));
+  }
+
+  // IndexedDB保存
+  if (viewerState.currentBook) {
+    viewerState.currentBook.corrections = Array.from(viewerState.corrections);
+    await saveBookToDB(viewerState.currentBook);
+  }
+
+  updateCorrectionBadgeCount();
+  if (vDom.chatCorrectionPanel && vDom.chatCorrectionPanel.classList.contains("active")) {
+    renderCorrectionPanel();
+  }
+}
+
+// 校正バッジ数更新
+function updateCorrectionBadgeCount() {
+  const count = viewerState.corrections.size;
+  if (vDom.chatCorrectionCount) vDom.chatCorrectionCount.textContent = count;
+  if (vDom.panelCorrectionCountBadge) vDom.panelCorrectionCountBadge.textContent = `${count} 箇所`;
 }
 
 // 縦読み・横読みのトグル
@@ -660,37 +729,31 @@ function playSentence(index) {
   viewerState.currentIndex = index;
   const sentence = book.sentences[index];
 
-  // しおり（現在位置）をIndexedDBに自動更新
   book.lastIndex = index;
   saveBookToDB(book).catch(() => {});
 
-  // ハイライトの更新
   document.querySelectorAll(".viewer-sentence.active-sentence").forEach((el) => {
     el.classList.remove("active-sentence");
   });
   const currentEl = document.getElementById(`v-sentence-${index}`);
   if (currentEl) {
     currentEl.classList.add("active-sentence");
-    // 純粋な局所コンテナスクロール（scrollIntoViewの暴走を完全阻止）
     scrollToActiveSentence();
   }
 
-  // 挿絵の更新
   updateSceneArtwork(sentence);
 
-  // プログレスバー更新
   const pct = ((index + 1) / book.sentences.length) * 100;
   vDom.playerProgressFill.style.width = `${pct}%`;
   vDom.currentSentenceNum.textContent = `#${index + 1}`;
 
-  // 音声の再生
   const audioBlobUrl = viewerState.audioUrls.get(sentence.audio_path);
   if (audioBlobUrl) {
     vDom.audioPlayer.src = audioBlobUrl;
     vDom.audioPlayer.playbackRate = viewerState.playbackSpeed;
     vDom.audioPlayer.play().then(() => {
       setPlayState(true);
-      requestWakeLock(); // 再生中の画面スリープ防止を要求
+      requestWakeLock();
       updateMediaSessionMetadata();
     }).catch((e) => {
       console.warn("Auto-play prevented:", e);
@@ -734,9 +797,8 @@ function updateSceneArtwork(sentence) {
   }
 }
 
-// 【局所スクロール刷新】window/bodyを1pxも巻き込まない純粋な親コンテナ計算
+// 局所スクロール
 function scrollToActiveSentence() {
-  // 文学サロン（チャット）が開いている最中は本文スクロールを完全スキップ
   if (vDom.chatModal && vDom.chatModal.classList.contains("active")) {
     return;
   }
@@ -746,14 +808,12 @@ function scrollToActiveSentence() {
   if (!el || !stage) return;
 
   if (viewerState.isVertical) {
-    // 縦書きモード（横スクロール）
     const stageWidth = stage.clientWidth;
     const elOffsetLeft = el.offsetLeft;
     const elWidth = el.offsetWidth;
     const targetScrollLeft = elOffsetLeft - (stageWidth / 2) + (elWidth / 2);
     stage.scrollTo({ left: targetScrollLeft, behavior: "smooth" });
   } else {
-    // 横書きモード（縦スクロール）
     const stageHeight = stage.clientHeight;
     const elOffsetTop = el.offsetTop;
     const elHeight = el.offsetHeight;
@@ -768,7 +828,7 @@ function togglePlayPause() {
     clearPauseTimer();
     vDom.audioPlayer.pause();
     setPlayState(false);
-    releaseWakeLock(); // 一時停止時はスリープ防止解除
+    releaseWakeLock();
   } else {
     vDom.audioPlayer.play().then(() => {
       setPlayState(true);
@@ -835,9 +895,7 @@ function handleProgressClick(e) {
   playSentence(targetIndex);
 }
 
-// ===================================================
-// バックグラウンド・ロック画面再生（MediaSession API）
-// ===================================================
+// MediaSession API
 function setupMediaSession() {
   if (!("mediaSession" in navigator)) return;
 
@@ -861,9 +919,7 @@ function updateMediaSessionMetadata() {
   });
 }
 
-// ===================================================
-// 作品カルテ（基本情報オーバーレイ）
-// ===================================================
+// 作品カルテ描画
 function renderBookInfoPanel(book) {
   if (!vDom.chatBookInfoPanel) return;
 
@@ -892,14 +948,130 @@ function renderBookInfoPanel(book) {
 function toggleBookInfoPanel() {
   if (vDom.chatBookInfoPanel) {
     vDom.chatBookInfoPanel.classList.toggle("active");
+    if (vDom.chatCorrectionPanel) vDom.chatCorrectionPanel.classList.remove("active");
   }
 }
 
 // ===================================================
-// 読後知的ディスカッション（文学サロン＆読書ノート）
+// 校正候補パネル・PC連携書き出し
+// ===================================================
+function toggleCorrectionPanel() {
+  if (!vDom.chatCorrectionPanel) return;
+  const isActive = vDom.chatCorrectionPanel.classList.toggle("active");
+  if (vDom.chatBookInfoPanel) vDom.chatBookInfoPanel.classList.remove("active");
+  if (isActive) {
+    renderCorrectionPanel();
+  }
+}
+
+function renderCorrectionPanel() {
+  if (!vDom.correctionItemsList || !viewerState.currentBook) return;
+
+  const book = viewerState.currentBook;
+  const sortedIndices = Array.from(viewerState.corrections).sort((a, b) => a - b);
+  updateCorrectionBadgeCount();
+
+  vDom.correctionItemsList.innerHTML = "";
+  if (sortedIndices.length === 0) {
+    vDom.correctionItemsList.innerHTML = '<div class="correction-empty-notice">現在チェックされた校正候補はありません。<br>朗読中に「⚠️」ボタンを押すとここに蓄積されます。</div>';
+    return;
+  }
+
+  sortedIndices.forEach((idx) => {
+    const s = book.sentences[idx];
+    if (!s) return;
+
+    const item = document.createElement("div");
+    item.className = "correction-item-card";
+    item.innerHTML = `
+      <div class="correction-item-header">
+        <span class="corr-item-index">#${s.index + 1}</span>
+        <button class="corr-item-del-btn" data-index="${s.index}" title="校正マークを解除">&times;</button>
+      </div>
+      <div class="correction-item-orig">${s.display_text}</div>
+      <div class="correction-item-reading">現状読み: <code>${escapeHtml(s.reading_text)}</code></div>
+    `;
+
+    item.querySelector(".corr-item-del-btn").addEventListener("click", () => {
+      toggleSentenceCorrection(s.index);
+    });
+
+    vDom.correctionItemsList.appendChild(item);
+  });
+}
+
+// PC制作スタジオ連携用 JSONファイル書き出し
+function exportCorrectionsToJSON() {
+  const book = viewerState.currentBook;
+  if (!book || viewerState.corrections.size === 0) {
+    alert("書き出す校正候補がありません。");
+    return;
+  }
+
+  const sortedIndices = Array.from(viewerState.corrections).sort((a, b) => a - b);
+  const candidateItems = sortedIndices.map((idx) => {
+    const s = book.sentences[idx];
+    return {
+      index: s.index,
+      display_text: s.display_text,
+      clean_text: s.display_text.replace(/<[^>]+>/g, "").trim(),
+      reading_text: s.reading_text
+    };
+  });
+
+  const exportData = {
+    generator: "AozoraCinemaViewer Mobile",
+    exported_at: new Date().toISOString(),
+    title: book.title,
+    author: book.author,
+    total_candidates: candidateItems.length,
+    candidates: candidateItems
+  };
+
+  const jsonStr = JSON.stringify(exportData, null, 2);
+  const blob = new Blob([jsonStr], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `correction_${escapeHtml(book.title)}_${Date.now()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// 校正レポートのテキストコピー
+function copyCorrectionReportText() {
+  const book = viewerState.currentBook;
+  if (!book || viewerState.corrections.size === 0) {
+    alert("コピーする校正候補がありません。");
+    return;
+  }
+
+  const sortedIndices = Array.from(viewerState.corrections).sort((a, b) => a - b);
+  const header = `【朗読校正レポート】『${book.title}』（${book.author} 著）\nチェック日時: ${new Date().toLocaleString()}\n全 ${sortedIndices.length} 箇所の要検証文\n----------------------------------------\n\n`;
+
+  const body = sortedIndices.map((idx) => {
+    const s = book.sentences[idx];
+    const clean = s.display_text.replace(/<[^>]+>/g, "").trim();
+    return `・#${s.index + 1} 「${clean}」\n  [現状読み]: ${s.reading_text}\n`;
+  }).join("\n");
+
+  const fullText = header + body;
+  navigator.clipboard.writeText(fullText).then(() => {
+    alert("校正レポートをクリップボードにコピーしました！\nPCへ送ってスタジオの検証にご活用ください。");
+  }).catch(() => {
+    alert("コピーに失敗しました。");
+  });
+}
+
+// ===================================================
+// 読後対話（文学サロン＆読書ノート）
 // ===================================================
 function showChatModal(autoTrigger = false) {
   vDom.chatModal.classList.add("active");
+  updateCorrectionBadgeCount();
   if (autoTrigger && viewerState.chatHistory.length === 0) {
     sendGeminiGreeting();
   }
@@ -910,10 +1082,12 @@ function hideChatModal() {
   if (vDom.chatBookInfoPanel) {
     vDom.chatBookInfoPanel.classList.remove("active");
   }
+  if (vDom.chatCorrectionPanel) {
+    vDom.chatCorrectionPanel.classList.remove("active");
+  }
   if (vDom.chatInputArea) {
     vDom.chatInputArea.style.transform = "translateY(0px)";
   }
-  // 閉じた際に本文ハイライト位置を正しく復元
   scrollToActiveSentence();
 }
 
@@ -977,7 +1151,7 @@ async function handleChatSend() {
   await executeChatPipeline(userText, userText);
 }
 
-// Gemini API対話パイプライン（厳格固定モデルのみ使用）
+// Gemini API対話パイプライン
 async function executeChatPipeline(displayUserText, systemQueryPrompt) {
   const savedApiKey = localStorage.getItem("aozora_gemini_api_key") || "";
   appendAndSaveChatMessage("user", displayUserText);
@@ -1010,7 +1184,6 @@ async function executeChatPipeline(displayUserText, systemQueryPrompt) {
 ${systemQueryPrompt}
 `;
 
-    // 厳格指定固定モデル（第1優先: gemini-3.5-flash-lite / 第2優先: gemini-flash-lite-latest）
     const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
     let aiResponse = "";
 
@@ -1046,7 +1219,6 @@ ${systemQueryPrompt}
   }
 }
 
-// 対話メッセージ追加＆IndexedDB永続化
 function appendAndSaveChatMessage(sender, text) {
   const msgObj = { sender, text, timestamp: Date.now() };
   viewerState.chatHistory.push(msgObj);
@@ -1115,7 +1287,7 @@ async function handleClearChatLog() {
   renderChatMessagesFromHistory();
 }
 
-// 美しい文学Markdownレンダラー（XSSエスケープ済み）
+// 文学Markdownレンダラー
 function renderMarkdownToHtml(markdown) {
   if (!markdown) return "";
 
@@ -1161,7 +1333,6 @@ function renderMarkdownToHtml(markdown) {
   return html;
 }
 
-// 安全なJSONパース
 function json_parse_safe(str) {
   try {
     return JSON.parse(str);
@@ -1170,7 +1341,6 @@ function json_parse_safe(str) {
   }
 }
 
-// XSS防止エスケープ
 function escapeHtml(str) {
   if (!str) return "";
   return str
