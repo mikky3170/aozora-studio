@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.6] ワンタップ校正メモ・候補一覧モーダル＆PC制作スタジオ連携データ書き出しUI追加 -->
+<!-- [稼働Ver 作業版 Rev.7] 多階層スマート本棚ナビ・校正モードON/OFFトグル・文学サロンヘッダー最適化統合 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -30,7 +30,7 @@
           <h1>名作本棚</h1>
           <span class="brand-sub">CINEMA LOUNGE</span>
         </div>
-        <span class="shelf-ver-badge" id="shelfVerBadge">v1.4.0</span>
+        <span class="shelf-ver-badge" id="shelfVerBadge">v1.5.0</span>
       </div>
       <div class="shelf-header-actions">
         <button class="btn-settings" id="settingsBtn" title="設定 (Gemini APIキー等)">
@@ -48,6 +48,26 @@
       </div>
       <input type="file" id="zipFileInput" accept=".zip" style="display: none;">
     </header>
+
+    <!-- 階層型スマート本棚 パンくずナビゲーションバー -->
+    <nav class="shelf-breadcrumb-bar" id="shelfBreadcrumbNav">
+      <div class="breadcrumb-left">
+        <button class="shelf-back-step-btn" id="shelfBackBtn" title="上の階層へ戻る" style="display: none;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <div class="breadcrumb-trail" id="shelfBreadcrumbPath">
+          <span class="crumb-item active" data-level="root">本棚</span>
+        </div>
+      </div>
+      <div class="breadcrumb-right">
+        <button class="shelf-view-mode-btn" id="shelfViewModeBtn" title="全作品一覧 / 作者別表示の切り替え">
+          <span class="view-mode-icon">📚</span>
+          <span class="view-mode-label" id="shelfViewModeLabel">全作品</span>
+        </button>
+      </div>
+    </nav>
 
     <main class="shelf-content">
       <div class="shelf-intro" id="shelfEmptyState">
@@ -71,11 +91,16 @@
       </button>
 
       <div class="nav-title-box">
-        <span class="nav-title" id="bookNavTitle">走れメロス</span>
-        <span class="nav-author" id="bookNavAuthor">太宰治</span>
+        <span class="nav-title" id="bookNavTitle">作品名</span>
+        <span class="nav-author" id="bookNavAuthor">作者名</span>
       </div>
 
       <div class="nav-actions">
+        <!-- 校正モード ON/OFF トグルボタン -->
+        <button class="nav-btn nav-pill-btn nav-corr-toggle-btn" id="toggleCorrectionModeBtn" title="校正モードの切替 (ONで⚠️マークの付け外し)">
+          <span class="corr-toggle-icon">✏️</span>
+          <span class="corr-toggle-text">校正</span>
+        </button>
         <button class="nav-btn nav-pill-btn" id="textSettingsBtn" title="文字サイズ・書体設定">
           <span class="btn-label-aa">Aa</span>
         </button>
@@ -201,28 +226,27 @@
             <h3>文学サロン</h3>
           </div>
         </div>
-        <div class="chat-header-actions">
-          <!-- 校正候補一覧ボタン新設 -->
-          <button class="chat-tool-btn" id="chatCorrectionBtn" title="スマホでチェックした校正候補一覧">
-            <span>🔖 校正メモ (<span id="chatCorrectionCount">0</span>)</span>
+        <!-- レスポンシブ最適化 アイコンツールバー -->
+        <div class="chat-header-toolbar">
+          <button class="chat-tool-btn corr-tool-btn" id="chatCorrectionBtn" title="校正メモ一覧">
+            <span class="tool-icon">🔖</span>
+            <span class="corr-badge-counter" id="chatCorrectionCount">0</span>
           </button>
           <button class="chat-tool-btn" id="chatInfoBtn" title="作品カルテ（作品情報）">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"></circle>
               <line x1="12" y1="16" x2="12" y2="12"></line>
               <line x1="12" y1="8" x2="12.01" y2="8"></line>
             </svg>
-            <span>作品情報</span>
           </button>
           <button class="chat-tool-btn" id="chatCopyBtn" title="対話履歴をクリップボードにコピー">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
             </svg>
-            <span>ノート保存</span>
           </button>
-          <button class="chat-tool-btn danger" id="chatClearBtn" title="対話履歴をリセット">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button class="chat-tool-btn danger" id="chatClearBtn" title="対話履歴を初期化">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
             </svg>
           </button>
@@ -230,14 +254,14 @@
         </div>
       </header>
 
-      <!-- 校正候補管理オーバーレイパネル新設 -->
+      <!-- 校正候補管理オーバーレイパネル -->
       <section class="chat-correction-panel" id="chatCorrectionPanel">
         <div class="correction-panel-header">
           <h4>校正候補チェックリスト</h4>
           <span class="correction-count-badge" id="panelCorrectionCountBadge">0 箇所</span>
         </div>
         <p class="correction-panel-desc">
-          朗読中に「⚠️」を押してマークしたセンテンスです。PCの制作スタジオに取り込んで検証・単語帳登録を行えます。
+          校正モードで「⚠️」を付けてマークしたセンテンスです。PCの制作スタジオに取り込んで検証・単語帳登録を行えます。
         </p>
         <div class="correction-items-list" id="correctionItemsList"></div>
         <div class="correction-panel-actions">
