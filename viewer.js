@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.6] ワンタップ校正メモ・候補保存＆PC制作スタジオ連携データ書き出しロジック統合
+// [稼働Ver 作業版 Rev.7] 多階層スマート本棚（作者別・作品シリーズパート別）・校正モードON/OFFトグル＆文学サロン最適化統合
 
 // アプリケーション状態
 const viewerState = {
@@ -11,6 +11,13 @@ const viewerState = {
   sentencePause: 0.3, // 句点（丸）での息継ぎ・間隔（秒）
   pauseTimerId: null, // 息継ぎ待機用タイマー
   isVertical: false,
+  isCorrectionMode: false, // 校正モード ON/OFF フラグ
+  shelfViewMode: "hierarchy", // "hierarchy" (作者別階層) または "flat" (全作品一覧)
+  shelfNav: {
+    level: "authors", // "authors" | "works" | "parts"
+    currentAuthor: null,
+    currentSeriesTitle: null
+  },
   audioUrls: new Map(),
   imageUrls: new Map(),
   chatHistory: [], // 対話履歴 [{ sender, text, timestamp }]
@@ -34,9 +41,15 @@ const vDom = {
   zipFileInput: document.getElementById("zipFileInput"),
   shelfEmptyState: document.getElementById("shelfEmptyState"),
   bookGrid: document.getElementById("bookGrid"),
+  shelfBreadcrumbNav: document.getElementById("shelfBreadcrumbNav"),
+  shelfBackBtn: document.getElementById("shelfBackBtn"),
+  shelfBreadcrumbPath: document.getElementById("shelfBreadcrumbPath"),
+  shelfViewModeBtn: document.getElementById("shelfViewModeBtn"),
+  shelfViewModeLabel: document.getElementById("shelfViewModeLabel"),
   backToShelfBtn: document.getElementById("backToShelfBtn"),
   bookNavTitle: document.getElementById("bookNavTitle"),
   bookNavAuthor: document.getElementById("bookNavAuthor"),
+  toggleCorrectionModeBtn: document.getElementById("toggleCorrectionModeBtn"),
   textSettingsBtn: document.getElementById("textSettingsBtn"),
   toggleOrientationBtn: document.getElementById("toggleOrientationBtn"),
   textSettingsPopover: document.getElementById("textSettingsPopover"),
@@ -106,7 +119,7 @@ function initViewerVersion() {
     if (window.APP_VERSION_CONFIG) {
       vDom.shelfVerBadge.textContent = window.APP_VERSION_CONFIG.systemVersion;
     } else {
-      vDom.shelfVerBadge.textContent = "v1.4.0";
+      vDom.shelfVerBadge.textContent = "v1.5.0";
     }
   }
 }
@@ -189,6 +202,34 @@ function deleteBookFromDB(id) {
 }
 
 // ===================================================
+// タイトル解析（自然言語 親タイトル＆パート自動抽出パーサー）
+// ===================================================
+function parseBookTitleHierarchy(rawTitle) {
+  if (!rawTitle) return { baseTitle: "無題", partTitle: "" };
+
+  const trimmed = rawTitle.trim();
+
+  // 分冊・パートパターンの包括的正規表現
+  // 例: (上), 【中】, [第1話], パート2, その三, 前編, 後編, 1, 2 など
+  const regex = /^(.+?)(?:[\s　・_\-―]+|[（(【\[])(?:第?[0-9０-９一二三四五六七八九十百]+[話章部節回篇編]|パート\s*[0-9０-９]+|その\s*[0-9０-９一二三四五六七八九十百]+|上巻?|中巻?|下巻?|前編?|後編?|前篇?|後篇?|[0-9０-９]+)(?:[\)）】\]]|[\s　・_\-―].*)?$/;
+
+  const match = trimmed.match(regex);
+  if (match && match[1]) {
+    const base = match[1].trim();
+    const part = trimmed.substring(base.length).replace(/^[\s　・_\-―]+/, "");
+    return {
+      baseTitle: base,
+      partTitle: part || trimmed
+    };
+  }
+
+  return {
+    baseTitle: trimmed,
+    partTitle: ""
+  };
+}
+
+// ===================================================
 // イベントリスナー
 // ===================================================
 function setupEventListeners() {
@@ -203,6 +244,14 @@ function setupEventListeners() {
   }
   if (vDom.saveApiKeyBtn) {
     vDom.saveApiKeyBtn.addEventListener("click", saveGeminiApiKey);
+  }
+
+  // 階層ナビゲーション操作
+  if (vDom.shelfBackBtn) {
+    vDom.shelfBackBtn.addEventListener("click", handleShelfNavigateUp);
+  }
+  if (vDom.shelfViewModeBtn) {
+    vDom.shelfViewModeBtn.addEventListener("click", toggleShelfViewMode);
   }
 
   // 読書設定パレット
@@ -237,6 +286,11 @@ function setupEventListeners() {
     stopPlayback();
     showShelfView();
   });
+
+  // 校正モード ON/OFF 切替
+  if (vDom.toggleCorrectionModeBtn) {
+    vDom.toggleCorrectionModeBtn.addEventListener("click", toggleCorrectionMode);
+  }
 
   vDom.toggleOrientationBtn.addEventListener("click", toggleOrientation);
 
@@ -318,6 +372,31 @@ function setupEventListeners() {
         handleQuickChipAction(type);
       }
     });
+  }
+}
+
+// ===================================================
+// 校正モード ON/OFF トグル制御
+// ===================================================
+function toggleCorrectionMode() {
+  viewerState.isCorrectionMode = !viewerState.isCorrectionMode;
+  applyCorrectionModeUI();
+}
+
+function applyCorrectionModeUI() {
+  const isCorr = viewerState.isCorrectionMode;
+
+  if (vDom.toggleCorrectionModeBtn) {
+    vDom.toggleCorrectionModeBtn.classList.toggle("active", isCorr);
+    const label = vDom.toggleCorrectionModeBtn.querySelector(".corr-toggle-text");
+    if (label) label.textContent = isCorr ? "校正中" : "校正";
+  }
+
+  if (vDom.playerView) {
+    vDom.playerView.classList.toggle("correction-mode", isCorr);
+  }
+  if (vDom.textStage) {
+    vDom.textStage.classList.toggle("correction-mode", isCorr);
   }
 }
 
@@ -467,7 +546,7 @@ async function handleZipFileSelect(e) {
     const bookRecord = {
       id: bookId,
       title: meta.title,
-      author: meta.author,
+      author: meta.author || "未詳",
       total_sentences: meta.total_sentences,
       sentences: meta.sentences,
       scenes: meta.scenes,
@@ -499,69 +578,285 @@ async function handleZipFileSelect(e) {
 }
 
 // ===================================================
-// 本棚画面の管理（しおり読了率・削除）
+// 多階層スマート本棚管理（作者別・作品別・パート別）
 // ===================================================
 async function loadBooksFromDB() {
   viewerState.books = await getAllBooksFromDB();
   renderShelf();
 }
 
+function toggleShelfViewMode() {
+  viewerState.shelfViewMode = viewerState.shelfViewMode === "hierarchy" ? "flat" : "hierarchy";
+  viewerState.shelfNav.level = "authors";
+  viewerState.shelfNav.currentAuthor = null;
+  viewerState.shelfNav.currentSeriesTitle = null;
+  renderShelf();
+}
+
+function handleShelfNavigateUp() {
+  if (viewerState.shelfNav.level === "parts") {
+    viewerState.shelfNav.level = "works";
+    viewerState.shelfNav.currentSeriesTitle = null;
+  } else if (viewerState.shelfNav.level === "works") {
+    viewerState.shelfNav.level = "authors";
+    viewerState.shelfNav.currentAuthor = null;
+  }
+  renderShelf();
+}
+
 function renderShelf() {
   vDom.bookGrid.innerHTML = "";
+  renderBreadcrumbs();
+
   if (viewerState.books.length === 0) {
     vDom.shelfEmptyState.style.display = "block";
     return;
   }
-
   vDom.shelfEmptyState.style.display = "none";
+
+  // 全件フラット表示モード
+  if (viewerState.shelfViewMode === "flat") {
+    viewerState.books.forEach((b) => renderSingleBookCard(b, vDom.bookGrid));
+    return;
+  }
+
+  // 階層モード: Level 1（作者一覧）
+  if (viewerState.shelfNav.level === "authors") {
+    renderAuthorsLevel();
+    return;
+  }
+
+  // 階層モード: Level 2（特定作者の作品一覧）
+  if (viewerState.shelfNav.level === "works") {
+    renderAuthorWorksLevel(viewerState.shelfNav.currentAuthor);
+    return;
+  }
+
+  // 階層モード: Level 3（特定作品シリーズのパート一覧）
+  if (viewerState.shelfNav.level === "parts") {
+    renderSeriesPartsLevel(viewerState.shelfNav.currentAuthor, viewerState.shelfNav.currentSeriesTitle);
+    return;
+  }
+}
+
+// パンくずリストの描画
+function renderBreadcrumbs() {
+  if (!vDom.shelfBreadcrumbPath) return;
+
+  const isFlat = viewerState.shelfViewMode === "flat";
+  if (vDom.shelfViewModeLabel) {
+    vDom.shelfViewModeLabel.textContent = isFlat ? "作者別" : "全作品";
+  }
+
+  if (isFlat) {
+    vDom.shelfBackBtn.style.display = "none";
+    vDom.shelfBreadcrumbPath.innerHTML = '<span class="crumb-item active">全作品一覧</span>';
+    return;
+  }
+
+  const nav = viewerState.shelfNav;
+  let html = '<span class="crumb-item" id="crumbRoot">本棚 (作者一覧)</span>';
+
+  if (nav.level === "authors") {
+    vDom.shelfBackBtn.style.display = "none";
+    vDom.shelfBreadcrumbPath.innerHTML = '<span class="crumb-item active">作者一覧</span>';
+    return;
+  }
+
+  vDom.shelfBackBtn.style.display = "flex";
+
+  if (nav.level === "works") {
+    html += `<span class="crumb-separator">&gt;</span><span class="crumb-item active">${escapeHtml(nav.currentAuthor)}</span>`;
+  } else if (nav.level === "parts") {
+    html += `<span class="crumb-separator">&gt;</span><span class="crumb-item" id="crumbAuthor">${escapeHtml(nav.currentAuthor)}</span>`;
+    html += `<span class="crumb-separator">&gt;</span><span class="crumb-item active">${escapeHtml(nav.currentSeriesTitle)}</span>`;
+  }
+
+  vDom.shelfBreadcrumbPath.innerHTML = html;
+
+  const rootCrumb = document.getElementById("crumbRoot");
+  if (rootCrumb) {
+    rootCrumb.addEventListener("click", () => {
+      nav.level = "authors";
+      nav.currentAuthor = null;
+      nav.currentSeriesTitle = null;
+      renderShelf();
+    });
+  }
+
+  const authorCrumb = document.getElementById("crumbAuthor");
+  if (authorCrumb) {
+    authorCrumb.addEventListener("click", () => {
+      nav.level = "works";
+      nav.currentSeriesTitle = null;
+      renderShelf();
+    });
+  }
+}
+
+// 【Level 1: 作者一覧ビュー】
+function renderAuthorsLevel() {
+  const authorMap = new Map();
+
   viewerState.books.forEach((b) => {
-    const card = document.createElement("div");
-    card.className = "book-card";
-
-    let coverHtml = `<div class="book-cover-placeholder">${escapeHtml(b.title.charAt(0))}</div>`;
-    if (b.coverBlob) {
-      const coverUrl = URL.createObjectURL(b.coverBlob);
-      coverHtml = `<img src="${coverUrl}" alt="${escapeHtml(b.title)}">`;
+    const author = b.author || "未詳";
+    if (!authorMap.has(author)) {
+      authorMap.set(author, []);
     }
+    authorMap.get(author).push(b);
+  });
 
-    const lastIdx = typeof b.lastIndex === "number" ? b.lastIndex : 0;
-    const total = b.sentences ? b.sentences.length : 1;
-    const pct = Math.min(100, Math.round(((lastIdx + 1) / total) * 100));
+  const sortedAuthors = Array.from(authorMap.keys()).sort((a, b) => a.localeCompare(b, "ja"));
 
-    const corrCount = Array.isArray(b.corrections) ? b.corrections.length : 0;
-    const corrBadge = corrCount > 0 ? `<span class="book-card-corr-badge">⚠️ ${corrCount}件</span>` : "";
+  sortedAuthors.forEach((author) => {
+    const bList = authorMap.get(author);
+    const card = document.createElement("div");
+    card.className = "author-card";
 
     card.innerHTML = `
-      <button class="book-card-delete-btn" data-id="${b.id}" data-title="${escapeHtml(b.title)}" title="本棚から削除">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-        </svg>
-      </button>
-      <div class="book-cover-wrap">${coverHtml}</div>
-      <div class="book-card-progress-bar">
-        <div class="book-card-progress-fill" style="width: ${pct}%;"></div>
-      </div>
-      <div class="book-card-info">
-        <div class="book-card-title">${escapeHtml(b.title)}</div>
-        <div class="book-card-footer">
-          <span class="book-card-author">${escapeHtml(b.author)}</span>
-          <div class="book-card-badges">
-            ${corrBadge}
-            <span class="book-card-bookmark-badge">${pct}% 読了</span>
-          </div>
-        </div>
+      <div class="author-card-icon">${escapeHtml(author.charAt(0))}</div>
+      <div class="author-card-name">${escapeHtml(author)}</div>
+      <div class="author-card-footer">
+        <span class="author-card-count">${bList.length} 作品</span>
+        <span class="author-card-arrow">&gt;</span>
       </div>
     `;
 
-    const delBtn = card.querySelector(".book-card-delete-btn");
-    delBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      handleDeleteBook(b.id, b.title);
+    card.addEventListener("click", () => {
+      viewerState.shelfNav.currentAuthor = author;
+      viewerState.shelfNav.level = "works";
+      renderShelf();
     });
 
-    card.addEventListener("click", () => openBook(b));
     vDom.bookGrid.appendChild(card);
   });
+}
+
+// 【Level 2: 作品一覧ビュー（単独作品 ＆ 分冊シリーズフォルダ）】
+function renderAuthorWorksLevel(author) {
+  const authorBooks = viewerState.books.filter((b) => (b.author || "未詳") === author);
+  if (authorBooks.length === 0) {
+    viewerState.shelfNav.level = "authors";
+    renderShelf();
+    return;
+  }
+
+  // ベースタイトルでグルーピング
+  const seriesMap = new Map();
+  authorBooks.forEach((b) => {
+    const { baseTitle } = parseBookTitleHierarchy(b.title);
+    if (!seriesMap.has(baseTitle)) {
+      seriesMap.set(baseTitle, []);
+    }
+    seriesMap.get(baseTitle).push(b);
+  });
+
+  seriesMap.forEach((booksInSeries, baseTitle) => {
+    if (booksInSeries.length > 1) {
+      // 複数パート存在する親シリーズフォルダカード
+      const folderCard = document.createElement("div");
+      folderCard.className = "book-card is-series-folder";
+
+      let coverHtml = `<div class="book-cover-placeholder">${escapeHtml(baseTitle.charAt(0))}</div>`;
+      const firstWithCover = booksInSeries.find((b) => b.coverBlob);
+      if (firstWithCover && firstWithCover.coverBlob) {
+        const coverUrl = URL.createObjectURL(firstWithCover.coverBlob);
+        coverHtml = `<img src="${coverUrl}" alt="${escapeHtml(baseTitle)}">`;
+      }
+
+      folderCard.innerHTML = `
+        <div class="series-folder-badge">📁 全${booksInSeries.length}部</div>
+        <div class="book-cover-wrap">${coverHtml}</div>
+        <div class="book-card-info">
+          <div class="book-card-title">${escapeHtml(baseTitle)}</div>
+          <div class="book-card-footer">
+            <span class="book-card-author">${escapeHtml(author)}</span>
+            <span class="book-card-bookmark-badge">シリーズ</span>
+          </div>
+        </div>
+      `;
+
+      folderCard.addEventListener("click", () => {
+        viewerState.shelfNav.currentSeriesTitle = baseTitle;
+        viewerState.shelfNav.level = "parts";
+        renderShelf();
+      });
+
+      vDom.bookGrid.appendChild(folderCard);
+    } else {
+      // 単独作品カード（直接開ける）
+      renderSingleBookCard(booksInSeries[0], vDom.bookGrid);
+    }
+  });
+}
+
+// 【Level 3: 分冊・パート一覧ビュー】
+function renderSeriesPartsLevel(author, baseTitle) {
+  const parts = viewerState.books.filter((b) => {
+    const isSameAuthor = (b.author || "未詳") === author;
+    const { baseTitle: bBase } = parseBookTitleHierarchy(b.title);
+    return isSameAuthor && bBase === baseTitle;
+  });
+
+  if (parts.length === 0) {
+    viewerState.shelfNav.level = "works";
+    renderShelf();
+    return;
+  }
+
+  // 作成日時またはタイトル順でソート
+  parts.sort((a, b) => a.title.localeCompare(b.title, "ja"));
+  parts.forEach((b) => renderSingleBookCard(b, vDom.bookGrid));
+}
+
+// 単独作品カードの描画
+function renderSingleBookCard(b, container) {
+  const card = document.createElement("div");
+  card.className = "book-card";
+
+  let coverHtml = `<div class="book-cover-placeholder">${escapeHtml(b.title.charAt(0))}</div>`;
+  if (b.coverBlob) {
+    const coverUrl = URL.createObjectURL(b.coverBlob);
+    coverHtml = `<img src="${coverUrl}" alt="${escapeHtml(b.title)}">`;
+  }
+
+  const lastIdx = typeof b.lastIndex === "number" ? b.lastIndex : 0;
+  const total = b.sentences ? b.sentences.length : 1;
+  const pct = Math.min(100, Math.round(((lastIdx + 1) / total) * 100));
+
+  const corrCount = Array.isArray(b.corrections) ? b.corrections.length : 0;
+  const corrBadge = corrCount > 0 ? `<span class="book-card-corr-badge">⚠️ ${corrCount}件</span>` : "";
+
+  card.innerHTML = `
+    <button class="book-card-delete-btn" data-id="${b.id}" data-title="${escapeHtml(b.title)}" title="本棚から削除">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+      </svg>
+    </button>
+    <div class="book-cover-wrap">${coverHtml}</div>
+    <div class="book-card-progress-bar">
+      <div class="book-card-progress-fill" style="width: ${pct}%;"></div>
+    </div>
+    <div class="book-card-info">
+      <div class="book-card-title">${escapeHtml(b.title)}</div>
+      <div class="book-card-footer">
+        <span class="book-card-author">${escapeHtml(b.author)}</span>
+        <div class="book-card-badges">
+          ${corrBadge}
+          <span class="book-card-bookmark-badge">${pct}% 読了</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const delBtn = card.querySelector(".book-card-delete-btn");
+  delBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    handleDeleteBook(b.id, b.title);
+  });
+
+  card.addEventListener("click", () => openBook(b));
+  container.appendChild(card);
 }
 
 async function handleDeleteBook(id, title) {
@@ -621,6 +916,7 @@ function openBook(book) {
   renderBookInfoPanel(book);
   renderTextContent(book.sentences);
   updateCorrectionBadgeCount();
+  applyCorrectionModeUI();
   renderChatMessagesFromHistory();
 
   showPlayerView();
@@ -973,7 +1269,7 @@ function renderCorrectionPanel() {
 
   vDom.correctionItemsList.innerHTML = "";
   if (sortedIndices.length === 0) {
-    vDom.correctionItemsList.innerHTML = '<div class="correction-empty-notice">現在チェックされた校正候補はありません。<br>朗読中に「⚠️」ボタンを押すとここに蓄積されます。</div>';
+    vDom.correctionItemsList.innerHTML = '<div class="correction-empty-notice">現在チェックされた校正候補はありません。<br>校正モードで「⚠️」ボタンを押すとここに蓄積されます。</div>';
     return;
   }
 
