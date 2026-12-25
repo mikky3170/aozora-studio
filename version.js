@@ -1,20 +1,17 @@
-// [稼働Ver 作業版 Rev.6] バージョンをv1.4.0（近代文学適応型高精度TTS＆スマホ・スタジオ連携校正ループ統合）に更新（2026-12-25）
+// [稼働Ver 作業版 Rev.11] v1.5.0 多階層スマート本棚＆校正モード分離・文学サロンUI最適化統合
 
-/**
- * 青空文庫 VOICEVOX 文学スタジオ & 極上朗読シネマビューワー
- * システム全体共通バージョン定義モジュール
- */
 const APP_VERSION_CONFIG = {
   appTitle: "青空文庫 VOICEVOX 文学スタジオ",
-  systemVersion: "v1.4.0",
-  serverRev: "Rev.29",
-  studioUIRev: "Rev.17",
-  studioJSRev: "Rev.25",
-  viewerHTMLRev: "Rev.6",
-  viewerJSRev: "Rev.6",
-  viewerCSSRev: "Rev.7",
+  systemVersion: "v1.5.0",
+  serverRev: "Rev.34",
+  studioUIRev: "Rev.19",
+  studioJSRev: "Rev.27",
+  studioCSSRev: "Rev.20",
+  viewerHTMLRev: "Rev.7",
+  viewerJSRev: "Rev.7",
+  viewerCSSRev: "Rev.8",
   releaseDate: "2026-12-25",
-  build: "1.4.0"
+  build: "1.5.0"
 };
 
 // ブラウザ環境（window）およびサーバー・モジュール環境（Node.js / Pythonパース用）への公開
