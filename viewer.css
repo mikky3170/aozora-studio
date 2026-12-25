@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.7] ワンタップ校正ピン・校正メモモーダル＆アンバーゴールドハイライト完全統合 */
+/* [稼働Ver 作業版 Rev.8] 多階層スマート本棚ナビ・校正モードON/OFF制御・文学サロンヘッダー最適化統合 */
 
 :root {
   --bg-deep: #06080d;
@@ -76,8 +76,8 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
    本棚画面（ライブラリ / プライベート書斎）
    =================================================== */
 .shelf-header {
-  padding: calc(var(--safe-top) + 12px) 16px 12px;
-  background: rgba(10, 14, 22, 0.92);
+  padding: calc(var(--safe-top) + 12px) 16px 10px;
+  background: rgba(10, 14, 22, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
@@ -178,6 +178,101 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   box-shadow: 0 4px 12px rgba(37, 99, 255, 0.35);
 }
 
+/* 階層型パンくずナビゲーションバー */
+.shelf-breadcrumb-bar {
+  padding: 8px 16px;
+  background: rgba(14, 18, 26, 0.9);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  z-index: 9;
+}
+
+.breadcrumb-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  flex: 1;
+}
+
+.shelf-back-step-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.shelf-back-step-btn:active {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.breadcrumb-trail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.breadcrumb-trail::-webkit-scrollbar {
+  display: none;
+}
+
+.crumb-item {
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.crumb-item:not(.active):active {
+  color: var(--accent-gold);
+}
+
+.crumb-item.active {
+  color: var(--accent-gold);
+  font-weight: 600;
+}
+
+.crumb-separator {
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+.breadcrumb-right {
+  flex-shrink: 0;
+}
+
+.shelf-view-mode-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  padding: 4px 9px;
+  border-radius: 14px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.shelf-view-mode-btn:active {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-main);
+}
+
 .shelf-content {
   flex: 1;
   overflow-y: auto;
@@ -217,7 +312,78 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   gap: 14px;
 }
 
-/* 作品カード（立体シャドウ＆しおり進捗＆校正バッジ） */
+/* ===================================================
+   作者カード（階層Level 1）
+   =================================================== */
+.author-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 16px 14px;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  min-height: 130px;
+}
+
+.author-card:active {
+  transform: scale(0.97);
+  border-color: var(--accent-gold);
+}
+
+.author-card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.05));
+  border: 1px solid var(--border-gold);
+  color: var(--accent-gold);
+  font-family: var(--font-shippori);
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.author-card-name {
+  font-family: var(--font-shippori);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+
+.author-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.author-card-count {
+  font-size: 11px;
+  color: var(--accent-gold);
+  background: var(--accent-gold-subtle);
+  padding: 2px 7px;
+  border-radius: 10px;
+  border: 1px solid var(--border-gold);
+  font-weight: 500;
+}
+
+.author-card-arrow {
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
+/* ===================================================
+   作品カード（Level 2 単独作品 ＆ 分冊親シリーズカード）
+   =================================================== */
 .book-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -234,6 +400,31 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
 .book-card:active {
   transform: scale(0.97);
   border-color: var(--accent-gold);
+}
+
+/* 複数パート（分冊）シリーズフォルダ表示 */
+.book-card.is-series-folder {
+  border-color: rgba(245, 158, 11, 0.35);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 2px 0 var(--accent-gold);
+}
+
+.series-folder-badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  background: rgba(14, 18, 26, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border-gold);
+  color: var(--accent-gold);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 3px;
 }
 
 .book-cover-wrap {
@@ -375,14 +566,15 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
    =================================================== */
 .player-nav {
   height: calc(var(--safe-top) + 48px);
-  padding: var(--safe-top) 10px 0;
-  background: rgba(10, 14, 22, 0.92);
+  padding: var(--safe-top) 8px 0;
+  background: rgba(10, 14, 22, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   z-index: 10;
   flex-shrink: 0;
 }
@@ -414,7 +606,8 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
-  padding: 0 10px 0 6px;
+  padding: 0 9px 0 6px;
+  flex-shrink: 0;
 }
 
 .nav-back-text {
@@ -425,14 +618,15 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
 .nav-title-box {
   text-align: center;
   flex: 1;
-  padding: 0 8px;
+  padding: 0 4px;
   overflow: hidden;
+  min-width: 0;
 }
 
 .nav-title {
   display: block;
   font-family: var(--font-shippori);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -443,12 +637,16 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   display: block;
   font-size: 10px;
   color: var(--accent-gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .nav-pill-btn {
@@ -457,6 +655,30 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   min-width: 34px;
   height: 32px;
   border-radius: 16px;
+  padding: 0 7px;
+}
+
+/* 校正モード切替ボタン */
+.nav-corr-toggle-btn {
+  gap: 4px;
+  font-size: 11px;
+}
+
+.corr-toggle-icon {
+  font-size: 11px;
+}
+
+.corr-toggle-text {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 校正モードアクティブ点灯（アンバーゴールド） */
+.nav-corr-toggle-btn.active {
+  background: var(--accent-gold);
+  border-color: var(--accent-gold-hover);
+  color: #000;
+  box-shadow: 0 0 12px var(--accent-gold-glow);
 }
 
 .btn-label-aa {
@@ -554,8 +776,20 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   cursor: pointer;
 }
 
-/* 校正ピンボタン（控えめで押しやすい） */
-.sentence-corr-btn {
+/* ===================================================
+   校正モードカスケード制御（ON / OFF）
+   =================================================== */
+
+/* 通常鑑賞モード（校正ピンは完全非表示・枠線なし・純粋な文学テキスト） */
+.viewer-sentence .sentence-corr-btn {
+  display: none !important;
+}
+
+/* 校正モード（.correction-mode）が有効な時のみピン表示・ハイライト点灯 */
+.correction-mode .viewer-sentence .sentence-corr-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: none;
   font-size: 12px;
@@ -568,20 +802,24 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   flex-shrink: 0;
 }
 
-.sentence-corr-btn:active {
+.correction-mode .viewer-sentence .sentence-corr-btn:active {
   transform: scale(0.9);
 }
 
-.sentence-corr-btn.marked {
+.correction-mode .viewer-sentence .sentence-corr-btn.marked {
   opacity: 1;
   color: #f59e0b;
   text-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
 }
 
-/* 校正マークされたセンテンスのハイライト */
-.viewer-sentence.has-correction {
+.correction-mode .text-stage.horizontal .viewer-sentence.has-correction {
   border-left: 2px solid var(--accent-gold);
   padding-left: 6px;
+}
+
+.correction-mode .text-stage.vertical .viewer-sentence.has-correction {
+  border-top: 2px solid var(--accent-gold);
+  padding-top: 4px;
 }
 
 /* 縦書きモード */
@@ -608,14 +846,8 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   position: relative;
 }
 
-.text-stage.vertical .viewer-sentence.has-correction {
-  border-top: 2px solid var(--accent-gold);
-  padding-top: 4px;
-}
-
 .text-stage.vertical .sentence-corr-btn {
   margin-top: 4px;
-  display: block;
 }
 
 /* ルビのスタイル */
@@ -921,12 +1153,13 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   position: relative;
 }
 
+/* レスポンシブ最適化ヘッダー */
 .chat-header {
   position: sticky;
   top: 0;
   left: 0;
   width: 100%;
-  padding: calc(var(--safe-top) + 10px) 14px 10px;
+  padding: calc(var(--safe-top) + 8px) 10px 8px;
   background: rgba(10, 14, 22, 0.96);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -942,21 +1175,24 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
 .chat-header-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .chat-nav-back-btn {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
-  padding: 4px 10px 4px 6px;
-  border-radius: 14px;
+  padding: 4px 8px 4px 5px;
+  border-radius: 12px;
   font-size: 11px;
   font-weight: 600;
   display: flex;
   align-items: center;
   gap: 2px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .chat-nav-back-btn:active {
@@ -966,61 +1202,92 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
 .chat-header-title {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  overflow: hidden;
 }
 
 .chat-header-title h3 {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ai-sparkle {
-  font-size: 16px;
+  font-size: 14px;
+  flex-shrink: 0;
 }
 
-.chat-header-actions {
+/* ツールバー（スマホ幅固定アイコン群） */
+.chat-header-toolbar {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .chat-tool-btn {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
-  padding: 5px 8px;
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
-  font-size: 11px;
-  font-weight: 500;
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
   cursor: pointer;
-  white-space: nowrap;
+  position: relative;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
 }
 
 .chat-tool-btn:active {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.15);
+  transform: scale(0.92);
 }
 
 .chat-tool-btn.danger {
   color: #f87171;
-  padding: 5px 7px;
+}
+
+/* 校正メモバッジボタン */
+.corr-tool-btn {
+  width: 34px;
+}
+
+.corr-badge-counter {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: var(--accent-gold);
+  color: #000;
+  font-size: 9px;
+  font-weight: 700;
+  min-width: 15px;
+  height: 15px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
 .chat-close-btn {
   background: transparent;
   border: none;
-  font-size: 24px;
+  font-size: 22px;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 0 4px;
+  padding: 0 3px;
   line-height: 1;
 }
 
 /* ===================================================
-   校正候補オーバーレイパネル（新設）
+   校正候補オーバーレイパネル
    =================================================== */
 .chat-correction-panel {
   display: none;
