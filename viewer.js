@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.7] 多階層スマート本棚（作者別・作品シリーズパート別）・校正モードON/OFFトグル＆文学サロン最適化統合
+// [稼働Ver 作業版 Rev.8] 登場人物ポートレート描画・Blob展開・IndexedDB完全永続化統合
 
 // アプリケーション状態
 const viewerState = {
@@ -49,11 +49,17 @@ const vDom = {
   backToShelfBtn: document.getElementById("backToShelfBtn"),
   bookNavTitle: document.getElementById("bookNavTitle"),
   bookNavAuthor: document.getElementById("bookNavAuthor"),
+  charactersBtn: document.getElementById("charactersBtn"),
   toggleCorrectionModeBtn: document.getElementById("toggleCorrectionModeBtn"),
   textSettingsBtn: document.getElementById("textSettingsBtn"),
   toggleOrientationBtn: document.getElementById("toggleOrientationBtn"),
   textSettingsPopover: document.getElementById("textSettingsPopover"),
   closeTextSettingsBtn: document.getElementById("closeTextSettingsBtn"),
+  charactersModal: document.getElementById("charactersModal"),
+  charactersCloseBtn: document.getElementById("charactersCloseBtn"),
+  charactersEraBadge: document.getElementById("charactersEraBadge"),
+  charactersEmptyState: document.getElementById("charactersEmptyState"),
+  charactersGrid: document.getElementById("charactersGrid"),
   cinemaStage: document.getElementById("cinemaStage"),
   sceneImage: document.getElementById("sceneImage"),
   sceneCaption: document.getElementById("sceneCaption"),
@@ -210,7 +216,6 @@ function parseBookTitleHierarchy(rawTitle) {
   const trimmed = rawTitle.trim();
 
   // 分冊・パートパターンの包括的正規表現
-  // 例: (上), 【中】, [第1話], パート2, その三, 前編, 後編, 1, 2 など
   const regex = /^(.+?)(?:[\s　・_\-―]+|[（(【\[])(?:第?[0-9０-９一二三四五六七八九十百]+[話章部節回篇編]|パート\s*[0-9０-９]+|その\s*[0-9０-９一二三四五六七八九十百]+|上巻?|中巻?|下巻?|前編?|後編?|前篇?|後篇?|[0-9０-９]+)(?:[\)）】\]]|[\s　・_\-―].*)?$/;
 
   const match = trimmed.match(regex);
@@ -264,6 +269,19 @@ function setupEventListeners() {
   if (vDom.textSettingsPopover) {
     vDom.textSettingsPopover.addEventListener("click", (e) => {
       if (e.target === vDom.textSettingsPopover) closeTextSettings();
+    });
+  }
+
+  // 登場人物モーダル
+  if (vDom.charactersBtn) {
+    vDom.charactersBtn.addEventListener("click", showCharactersModal);
+  }
+  if (vDom.charactersCloseBtn) {
+    vDom.charactersCloseBtn.addEventListener("click", hideCharactersModal);
+  }
+  if (vDom.charactersModal) {
+    vDom.charactersModal.addEventListener("click", (e) => {
+      if (e.target === vDom.charactersModal) hideCharactersModal();
     });
   }
 
@@ -524,22 +542,33 @@ async function handleZipFileSelect(e) {
     const audioDataMap = {};
     const imageDataMap = {};
 
-    for (const s of meta.sentences) {
+    // センテンス音声の展開
+    for (const s of (meta.sentences || [])) {
       if (s.audio_path && zip.file(s.audio_path)) {
         const audioBlob = await zip.file(s.audio_path).async("blob");
         audioDataMap[s.audio_path] = audioBlob;
       }
     }
 
-    for (const sc of meta.scenes) {
+    // 挿絵画像の展開
+    for (const sc of (meta.scenes || [])) {
       if (sc.image_path && zip.file(sc.image_path)) {
         const imgBlob = await zip.file(sc.image_path).async("blob");
         imageDataMap[sc.image_path] = imgBlob;
       }
     }
 
+    // 登場人物ポートレート画像の展開
+    const charactersList = Array.isArray(meta.characters) ? meta.characters : [];
+    for (const ch of charactersList) {
+      if (ch.image_path && zip.file(ch.image_path)) {
+        const charImgBlob = await zip.file(ch.image_path).async("blob");
+        imageDataMap[ch.image_path] = charImgBlob;
+      }
+    }
+
     let coverBlob = null;
-    if (meta.scenes.length > 0 && meta.scenes[0].image_path) {
+    if (meta.scenes && meta.scenes.length > 0 && meta.scenes[0].image_path) {
       coverBlob = imageDataMap[meta.scenes[0].image_path] || null;
     }
 
@@ -547,14 +576,16 @@ async function handleZipFileSelect(e) {
       id: bookId,
       title: meta.title,
       author: meta.author || "未詳",
-      total_sentences: meta.total_sentences,
-      sentences: meta.sentences,
-      scenes: meta.scenes,
+      total_sentences: meta.total_sentences || (meta.sentences ? meta.sentences.length : 0),
+      sentences: meta.sentences || [],
+      scenes: meta.scenes || [],
+      characters: charactersList,
+      era_setting: meta.era_setting || "",
       audioData: audioDataMap,
       imageData: imageDataMap,
       coverBlob: coverBlob,
       lastIndex: 0,
-      corrections: [], // 校正マークされたセンテンス番号のリスト
+      corrections: [],
       chatHistory: [],
       createdAt: Date.now()
     };
@@ -614,32 +645,27 @@ function renderShelf() {
   }
   vDom.shelfEmptyState.style.display = "none";
 
-  // 全件フラット表示モード
   if (viewerState.shelfViewMode === "flat") {
     viewerState.books.forEach((b) => renderSingleBookCard(b, vDom.bookGrid));
     return;
   }
 
-  // 階層モード: Level 1（作者一覧）
   if (viewerState.shelfNav.level === "authors") {
     renderAuthorsLevel();
     return;
   }
 
-  // 階層モード: Level 2（特定作者の作品一覧）
   if (viewerState.shelfNav.level === "works") {
     renderAuthorWorksLevel(viewerState.shelfNav.currentAuthor);
     return;
   }
 
-  // 階層モード: Level 3（特定作品シリーズのパート一覧）
   if (viewerState.shelfNav.level === "parts") {
     renderSeriesPartsLevel(viewerState.shelfNav.currentAuthor, viewerState.shelfNav.currentSeriesTitle);
     return;
   }
 }
 
-// パンくずリストの描画
 function renderBreadcrumbs() {
   if (!vDom.shelfBreadcrumbPath) return;
 
@@ -694,7 +720,6 @@ function renderBreadcrumbs() {
   }
 }
 
-// 【Level 1: 作者一覧ビュー】
 function renderAuthorsLevel() {
   const authorMap = new Map();
 
@@ -732,7 +757,6 @@ function renderAuthorsLevel() {
   });
 }
 
-// 【Level 2: 作品一覧ビュー（単独作品 ＆ 分冊シリーズフォルダ）】
 function renderAuthorWorksLevel(author) {
   const authorBooks = viewerState.books.filter((b) => (b.author || "未詳") === author);
   if (authorBooks.length === 0) {
@@ -741,7 +765,6 @@ function renderAuthorWorksLevel(author) {
     return;
   }
 
-  // ベースタイトルでグルーピング
   const seriesMap = new Map();
   authorBooks.forEach((b) => {
     const { baseTitle } = parseBookTitleHierarchy(b.title);
@@ -753,7 +776,6 @@ function renderAuthorWorksLevel(author) {
 
   seriesMap.forEach((booksInSeries, baseTitle) => {
     if (booksInSeries.length > 1) {
-      // 複数パート存在する親シリーズフォルダカード
       const folderCard = document.createElement("div");
       folderCard.className = "book-card is-series-folder";
 
@@ -784,13 +806,11 @@ function renderAuthorWorksLevel(author) {
 
       vDom.bookGrid.appendChild(folderCard);
     } else {
-      // 単独作品カード（直接開ける）
       renderSingleBookCard(booksInSeries[0], vDom.bookGrid);
     }
   });
 }
 
-// 【Level 3: 分冊・パート一覧ビュー】
 function renderSeriesPartsLevel(author, baseTitle) {
   const parts = viewerState.books.filter((b) => {
     const isSameAuthor = (b.author || "未詳") === author;
@@ -804,12 +824,10 @@ function renderSeriesPartsLevel(author, baseTitle) {
     return;
   }
 
-  // 作成日時またはタイトル順でソート
   parts.sort((a, b) => a.title.localeCompare(b.title, "ja"));
   parts.forEach((b) => renderSingleBookCard(b, vDom.bookGrid));
 }
 
-// 単独作品カードの描画
 function renderSingleBookCard(b, container) {
   const card = document.createElement("div");
   card.className = "book-card";
@@ -948,13 +966,11 @@ function renderTextContent(sentences) {
       </button>
     `;
 
-    // 本文クリックでその文へ移動・試聴
     el.querySelector(".sentence-text-body").addEventListener("click", () => {
       clearPauseTimer();
       playSentence(s.index);
     });
 
-    // 校正ピンのトグル
     el.querySelector(".sentence-corr-btn").addEventListener("click", (e) => {
       e.stopPropagation();
       toggleSentenceCorrection(s.index);
@@ -964,7 +980,7 @@ function renderTextContent(sentences) {
   });
 }
 
-// 【ワンタップ校正候補のトグル処理】
+// ワンタップ校正候補のトグル処理
 async function toggleSentenceCorrection(index) {
   if (viewerState.corrections.has(index)) {
     viewerState.corrections.delete(index);
@@ -972,7 +988,6 @@ async function toggleSentenceCorrection(index) {
     viewerState.corrections.add(index);
   }
 
-  // UI反映
   const el = document.getElementById(`v-sentence-${index}`);
   if (el) {
     el.classList.toggle("has-correction", viewerState.corrections.has(index));
@@ -980,7 +995,6 @@ async function toggleSentenceCorrection(index) {
     if (btn) btn.classList.toggle("marked", viewerState.corrections.has(index));
   }
 
-  // IndexedDB保存
   if (viewerState.currentBook) {
     viewerState.currentBook.corrections = Array.from(viewerState.corrections);
     await saveBookToDB(viewerState.currentBook);
@@ -992,14 +1006,12 @@ async function toggleSentenceCorrection(index) {
   }
 }
 
-// 校正バッジ数更新
 function updateCorrectionBadgeCount() {
   const count = viewerState.corrections.size;
   if (vDom.chatCorrectionCount) vDom.chatCorrectionCount.textContent = count;
   if (vDom.panelCorrectionCountBadge) vDom.panelCorrectionCountBadge.textContent = `${count} 箇所`;
 }
 
-// 縦読み・横読みのトグル
 function toggleOrientation() {
   viewerState.isVertical = !viewerState.isVertical;
   if (viewerState.isVertical) {
@@ -1012,6 +1024,85 @@ function toggleOrientation() {
     vDom.toggleOrientationBtn.textContent = "縦";
   }
   scrollToActiveSentence();
+}
+
+// ===================================================
+// 登場人物ポートレートモーダル制御＆レンダリング
+// ===================================================
+function showCharactersModal() {
+  if (!vDom.charactersModal) return;
+  renderCharactersModal(viewerState.currentBook);
+  vDom.charactersModal.classList.add("active");
+}
+
+function hideCharactersModal() {
+  if (vDom.charactersModal) {
+    vDom.charactersModal.classList.remove("active");
+  }
+}
+
+function renderCharactersModal(book) {
+  if (!vDom.charactersGrid || !vDom.charactersEmptyState) return;
+
+  const characters = (book && Array.isArray(book.characters)) ? book.characters : [];
+  const era = (book && book.era_setting) ? book.era_setting.trim() : "";
+
+  if (vDom.charactersEraBadge) {
+    if (era) {
+      vDom.charactersEraBadge.textContent = era;
+      vDom.charactersEraBadge.style.display = "inline-block";
+    } else {
+      vDom.charactersEraBadge.style.display = "none";
+    }
+  }
+
+  vDom.charactersGrid.innerHTML = "";
+
+  if (characters.length === 0) {
+    vDom.charactersEmptyState.style.display = "flex";
+    return;
+  }
+  vDom.charactersEmptyState.style.display = "none";
+
+  characters.forEach((charItem) => {
+    const card = document.createElement("div");
+    card.className = "character-cinema-card";
+
+    let portraitHtml = "";
+    const imgUrl = charItem.image_path ? viewerState.imageUrls.get(charItem.image_path) : "";
+
+    if (imgUrl) {
+      portraitHtml = `
+        <div class="char-portrait-wrapper">
+          <img src="${imgUrl}" alt="${escapeHtml(charItem.name)}" class="char-portrait-img">
+          <div class="char-portrait-gradient"></div>
+        </div>
+      `;
+    } else {
+      portraitHtml = `
+        <div class="char-portrait-placeholder">
+          <span class="char-placeholder-icon">👤</span>
+        </div>
+      `;
+    }
+
+    const appearanceHtml = charItem.appearance_in_text
+      ? `<div class="char-appearance-text"><strong>【本文描写】</strong> ${escapeHtml(charItem.appearance_in_text)}</div>`
+      : "";
+
+    card.innerHTML = `
+      ${portraitHtml}
+      <div class="char-info-container">
+        <div class="char-header-row">
+          <h4 class="char-name">${escapeHtml(charItem.name || "人物")}</h4>
+        </div>
+        ${charItem.role ? `<div class="char-role-text">${escapeHtml(charItem.role)}</div>` : ""}
+        ${appearanceHtml}
+      </div>
+    `;
+
+    vDom.charactersGrid.appendChild(card);
+  });
 }
 
 // ===================================================
@@ -1093,9 +1184,11 @@ function updateSceneArtwork(sentence) {
   }
 }
 
-// 局所スクロール
 function scrollToActiveSentence() {
   if (vDom.chatModal && vDom.chatModal.classList.contains("active")) {
+    return;
+  }
+  if (vDom.charactersModal && vDom.charactersModal.classList.contains("active")) {
     return;
   }
 
@@ -1191,7 +1284,6 @@ function handleProgressClick(e) {
   playSentence(targetIndex);
 }
 
-// MediaSession API
 function setupMediaSession() {
   if (!("mediaSession" in navigator)) return;
 
@@ -1215,7 +1307,6 @@ function updateMediaSessionMetadata() {
   });
 }
 
-// 作品カルテ描画
 function renderBookInfoPanel(book) {
   if (!vDom.chatBookInfoPanel) return;
 
@@ -1296,7 +1387,6 @@ function renderCorrectionPanel() {
   });
 }
 
-// PC制作スタジオ連携用 JSONファイル書き出し
 function exportCorrectionsToJSON() {
   const book = viewerState.currentBook;
   if (!book || viewerState.corrections.size === 0) {
@@ -1337,7 +1427,6 @@ function exportCorrectionsToJSON() {
   URL.revokeObjectURL(url);
 }
 
-// 校正レポートのテキストコピー
 function copyCorrectionReportText() {
   const book = viewerState.currentBook;
   if (!book || viewerState.corrections.size === 0) {
@@ -1414,7 +1503,6 @@ function renderChatMessagesFromHistory() {
   vDom.chatMessages.scrollTop = vDom.chatMessages.scrollHeight;
 }
 
-// クイック分析アクション
 async function handleQuickChipAction(type) {
   const book = viewerState.currentBook;
   if (!book) return;
@@ -1447,7 +1535,6 @@ async function handleChatSend() {
   await executeChatPipeline(userText, userText);
 }
 
-// Gemini API対話パイプライン
 async function executeChatPipeline(displayUserText, systemQueryPrompt) {
   const savedApiKey = localStorage.getItem("aozora_gemini_api_key") || "";
   appendAndSaveChatMessage("user", displayUserText);
@@ -1547,7 +1634,6 @@ function removeTempThinkingMessage(tempId) {
   if (el) el.remove();
 }
 
-// 読書ノート（対話ログコピー）
 function handleCopyChatLog() {
   if (viewerState.chatHistory.length === 0) {
     alert("コピーする対話履歴がまだありません。");
@@ -1569,7 +1655,6 @@ function handleCopyChatLog() {
   });
 }
 
-// 対話履歴リセット
 async function handleClearChatLog() {
   if (viewerState.chatHistory.length === 0) return;
   const ok = confirm("この作品の対話履歴（読書ノート）をすべて消去して初期化しますか？");
@@ -1583,7 +1668,6 @@ async function handleClearChatLog() {
   renderChatMessagesFromHistory();
 }
 
-// 文学Markdownレンダラー
 function renderMarkdownToHtml(markdown) {
   if (!markdown) return "";
 
