@@ -1,17 +1,17 @@
-// [稼働Ver 作業版 Rev.13] バージョン一元管理定義（server.py Rev.40 / app.js Rev.29 / index.html Rev.20 同期版）
+// [稼働Ver 作業版 Rev.17] バージョン一元管理定義（v1.6.1 / server.py Rev.52 / app.js Rev.31 / viewer Rev.9-10 完全同期版）
 
 const APP_VERSION_CONFIG = {
   appTitle: "青空文庫 VOICEVOX 文学スタジオ",
-  systemVersion: "v1.5.0",
-  serverRev: "Rev.40",
-  studioUIRev: "Rev.20",
-  studioJSRev: "Rev.29",
-  studioCSSRev: "Rev.20",
-  viewerHTMLRev: "Rev.7",
-  viewerJSRev: "Rev.7",
-  viewerCSSRev: "Rev.8",
-  releaseDate: "2026-12-25",
-  build: "1.5.0"
+  systemVersion: "v1.6.1",
+  serverRev: "Rev.52",
+  studioUIRev: "Rev.21",
+  studioJSRev: "Rev.31",
+  studioCSSRev: "Rev.21",
+  viewerHTMLRev: "Rev.9",
+  viewerJSRev: "Rev.9",
+  viewerCSSRev: "Rev.10",
+  releaseDate: "2026-12-27",
+  build: "1.6.1"
 };
 
 // グローバルオブジェクトへの展開
