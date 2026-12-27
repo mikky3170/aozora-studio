@@ -1,17 +1,17 @@
-// [稼働Ver 作業版 Rev.17] バージョン一元管理定義（v1.6.1 / server.py Rev.52 / app.js Rev.31 / viewer Rev.9-10 完全同期版）
+// [稼働Ver 作業版 Rev.19] 統一システムバージョン v1.6.2 定義（朗読キャラクター名スマート表示・メタデータ完全同期版）
 
 const APP_VERSION_CONFIG = {
   appTitle: "青空文庫 VOICEVOX 文学スタジオ",
-  systemVersion: "v1.6.1",
-  serverRev: "Rev.52",
+  systemVersion: "v1.6.2",
+  serverRev: "Rev.56",
   studioUIRev: "Rev.21",
-  studioJSRev: "Rev.31",
+  studioJSRev: "Rev.33",
   studioCSSRev: "Rev.21",
   viewerHTMLRev: "Rev.9",
-  viewerJSRev: "Rev.9",
-  viewerCSSRev: "Rev.10",
+  viewerJSRev: "Rev.10",
+  viewerCSSRev: "Rev.11",
   releaseDate: "2026-12-27",
-  build: "1.6.1"
+  build: "1.6.2"
 };
 
 // グローバルオブジェクトへの展開
