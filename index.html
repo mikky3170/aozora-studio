@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.8] 登場人物ポートレートモーダル構造＆ナビゲーションボタン追加 -->
+<!-- [稼働Ver 作業版 Rev.9] 🔖章バッジ表示エリア＆時間プログレス表示（経過時間 / 総時間）刷新 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -30,13 +30,13 @@
           <h1>名作本棚</h1>
           <span class="brand-sub">CINEMA LOUNGE</span>
         </div>
-        <span class="shelf-ver-badge" id="shelfVerBadge">v1.5.0</span>
+        <span class="shelf-ver-badge" id="shelfVerBadge">v1.6.1</span>
       </div>
       <div class="shelf-header-actions">
         <button class="btn-settings" id="settingsBtn" title="設定 (Gemini APIキー等)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </button>
         <button class="btn-import" id="importBtn">
@@ -91,7 +91,10 @@
       </button>
 
       <div class="nav-title-box">
-        <span class="nav-title" id="bookNavTitle">作品名</span>
+        <div class="nav-title-row">
+          <span class="nav-title" id="bookNavTitle">作品名</span>
+          <span class="chapter-badge" id="chapterBadge" style="display: none;"></span>
+        </div>
         <span class="nav-author" id="bookNavAuthor">作者名</span>
       </div>
 
@@ -128,13 +131,14 @@
 
     <!-- 再生コントロールバー（漆黒＆アンバーゴールド） -->
     <footer class="player-controls">
-      <!-- 再生進行バー -->
+      <!-- 再生進行バー ＆ 時間表示（経過時間 / 総再生時間） -->
       <div class="progress-bar-wrapper" id="progressWrapper">
         <div class="progress-bar-fill" id="playerProgressFill"></div>
       </div>
       <div class="progress-time-display">
-        <span id="currentSentenceNum">#1</span>
-        <span id="totalSentenceNum">/ 0文</span>
+        <span class="time-current" id="timeCurrent">00:00</span>
+        <span class="time-separator">/</span>
+        <span class="time-total" id="timeTotal">00:00</span>
       </div>
 
       <!-- 操作ボタン群 -->
