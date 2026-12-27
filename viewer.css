@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.10] 🔖章バッジ（シネマNoirスタイル）＆ミリ秒精度リアルタイム時間表示レイアウト最適化 */
+/* [稼働Ver 作業版 Rev.11] 朗読キャスト（.book-card-cast-badge / .player-nav-cast）シネマNoirスタイリング＆v1.6.2最適化 */
 
 :root {
   --bg-deep: #06080d;
@@ -518,11 +518,15 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   overflow: hidden;
 }
 
-.book-card-footer {
+/* 著者名と朗読キャストバッジの横並び行 */
+.book-card-meta-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 2px;
+  gap: 4px;
+  margin-top: 1px;
+  margin-bottom: 3px;
+  overflow: hidden;
 }
 
 .book-card-author {
@@ -531,6 +535,32 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 本棚カード用朗読キャストバッジ（シネマNoirスタイル） */
+.book-card-cast-badge {
+  font-size: 9.5px;
+  color: var(--accent-gold);
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  padding: 1px 5px;
+  border-radius: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 55%;
+  flex-shrink: 0;
+  letter-spacing: 0.2px;
+  line-height: 1.3;
+}
+
+.book-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
 }
 
 .book-card-badges {
@@ -672,6 +702,22 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   overflow: hidden;
   text-overflow: ellipsis;
   margin-top: 1px;
+  max-width: 100%;
+}
+
+/* プレイヤー上部用朗読キャスト表示 */
+.player-nav-cast {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 600;
+  color: #fef08a;
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  padding: 1px 5px;
+  border-radius: 6px;
+  margin-left: 5px;
+  vertical-align: middle;
+  letter-spacing: 0.2px;
 }
 
 .nav-actions {
