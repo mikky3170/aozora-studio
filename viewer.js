@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.8] 登場人物ポートレート描画・Blob展開・IndexedDB完全永続化統合
+// [稼働Ver 作業版 Rev.9] 🔖章バッジ動的更新＆ミリ秒精度リアルタイム時間表示（mm:ss / mm:ss）統合
 
 // アプリケーション状態
 const viewerState = {
@@ -20,6 +20,8 @@ const viewerState = {
   },
   audioUrls: new Map(),
   imageUrls: new Map(),
+  sentenceOffsets: [], // 各センテンスの開始通算秒数 [0, 3.2, 8.5, ...]
+  totalDuration: 0, // 作品全体の総再生秒数
   chatHistory: [], // 対話履歴 [{ sender, text, timestamp }]
   corrections: new Set(), // 校正候補センテンスインデックスのセット
   wakeLock: null, // Screen Wake Lock
@@ -49,6 +51,7 @@ const vDom = {
   backToShelfBtn: document.getElementById("backToShelfBtn"),
   bookNavTitle: document.getElementById("bookNavTitle"),
   bookNavAuthor: document.getElementById("bookNavAuthor"),
+  chapterBadge: document.getElementById("chapterBadge"),
   charactersBtn: document.getElementById("charactersBtn"),
   toggleCorrectionModeBtn: document.getElementById("toggleCorrectionModeBtn"),
   textSettingsBtn: document.getElementById("textSettingsBtn"),
@@ -67,6 +70,8 @@ const vDom = {
   textContent: document.getElementById("textContent"),
   progressWrapper: document.getElementById("progressWrapper"),
   playerProgressFill: document.getElementById("playerProgressFill"),
+  timeCurrent: document.getElementById("timeCurrent"),
+  timeTotal: document.getElementById("timeTotal"),
   currentSentenceNum: document.getElementById("currentSentenceNum"),
   totalSentenceNum: document.getElementById("totalSentenceNum"),
   speedToggleBtn: document.getElementById("speedToggleBtn"),
@@ -125,7 +130,7 @@ function initViewerVersion() {
     if (window.APP_VERSION_CONFIG) {
       vDom.shelfVerBadge.textContent = window.APP_VERSION_CONFIG.systemVersion;
     } else {
-      vDom.shelfVerBadge.textContent = "v1.5.0";
+      vDom.shelfVerBadge.textContent = "v1.6.1";
     }
   }
 }
@@ -155,6 +160,24 @@ function applyTypography(font, size) {
   document.querySelectorAll(".size-pill-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-size") === size);
   });
+}
+
+// ===================================================
+// 時間フォーマットユーティリティ（mm:ss / h:mm:ss）
+// ===================================================
+function formatDuration(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds || 0));
+  const hours = Math.floor(s / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  const seconds = s % 60;
+
+  const mm = String(minutes).padStart(2, "0");
+  const ss = String(seconds).padStart(2, "0");
+
+  if (hours > 0) {
+    return `${hours}:${mm}:${ss}`;
+  }
+  return `${mm}:${ss}`;
 }
 
 // ===================================================
@@ -214,8 +237,6 @@ function parseBookTitleHierarchy(rawTitle) {
   if (!rawTitle) return { baseTitle: "無題", partTitle: "" };
 
   const trimmed = rawTitle.trim();
-
-  // 分冊・パートパターンの包括的正規表現
   const regex = /^(.+?)(?:[\s　・_\-―]+|[（(【\[])(?:第?[0-9０-９一二三四五六七八九十百]+[話章部節回篇編]|パート\s*[0-9０-９]+|その\s*[0-9０-９一二三四五六七八九十百]+|上巻?|中巻?|下巻?|前編?|後編?|前篇?|後篇?|[0-9０-９]+)(?:[\)）】\]]|[\s　・_\-―].*)?$/;
 
   const match = trimmed.match(regex);
@@ -322,6 +343,9 @@ function setupEventListeners() {
   }
 
   vDom.progressWrapper.addEventListener("click", handleProgressClick);
+
+  // 音声再生中のリアルタイム時間・プログレスバー追従
+  vDom.audioPlayer.addEventListener("timeupdate", updateRealtimePlaybackProgress);
 
   // 1文の音声が終了した時のイベント
   vDom.audioPlayer.addEventListener("ended", () => {
@@ -577,6 +601,7 @@ async function handleZipFileSelect(e) {
       title: meta.title,
       author: meta.author || "未詳",
       total_sentences: meta.total_sentences || (meta.sentences ? meta.sentences.length : 0),
+      total_duration: typeof meta.total_duration === "number" ? meta.total_duration : 0.0,
       sentences: meta.sentences || [],
       scenes: meta.scenes || [],
       characters: charactersList,
@@ -906,7 +931,7 @@ function showPlayerView() {
 }
 
 // ===================================================
-// 読書画面の起動とレンダリング（しおり＆校正候補復元）
+// 読書画面の起動とレンダリング（しおり＆時間アーキテクチャ構築）
 // ===================================================
 function openBook(book) {
   clearPauseTimer();
@@ -914,6 +939,9 @@ function openBook(book) {
   viewerState.currentBook = book;
   viewerState.chatHistory = Array.isArray(book.chatHistory) ? [...book.chatHistory] : [];
   viewerState.corrections = new Set(Array.isArray(book.corrections) ? book.corrections : []);
+
+  // タイムライン累積秒数テーブル（sentenceOffsets）の構築
+  buildSentenceTimeOffsets(book);
 
   const resumeIndex = (typeof book.lastIndex === "number" && book.lastIndex >= 0 && book.lastIndex < book.sentences.length)
     ? book.lastIndex
@@ -929,7 +957,10 @@ function openBook(book) {
 
   vDom.bookNavTitle.textContent = book.title;
   vDom.bookNavAuthor.textContent = book.author;
-  vDom.totalSentenceNum.textContent = `/ ${book.sentences.length}文`;
+
+  if (vDom.timeTotal) {
+    vDom.timeTotal.textContent = formatDuration(viewerState.totalDuration);
+  }
 
   renderBookInfoPanel(book);
   renderTextContent(book.sentences);
@@ -939,6 +970,25 @@ function openBook(book) {
 
   showPlayerView();
   playSentence(resumeIndex);
+}
+
+// 各文の正確な開始秒数テーブルを構築
+function buildSentenceTimeOffsets(book) {
+  viewerState.sentenceOffsets = [];
+  let accum = 0.0;
+
+  const sentences = book.sentences || [];
+  for (let i = 0; i < sentences.length; i++) {
+    viewerState.sentenceOffsets.push(accum);
+    const dur = typeof sentences[i].duration === "number" && sentences[i].duration > 0
+      ? sentences[i].duration
+      : Math.max(1.5, (sentences[i].reading_text || "").length * 0.18);
+    accum += dur;
+  }
+
+  viewerState.totalDuration = typeof book.total_duration === "number" && book.total_duration > 0
+    ? book.total_duration
+    : accum;
 }
 
 function cleanupBlobUrls() {
@@ -1106,7 +1156,7 @@ function renderCharactersModal(book) {
 }
 
 // ===================================================
-// 再生制御コア（局所スクロール＆しおり自動記憶）
+// 再生制御コア（局所スクロール＆章バッジ＆時間更新）
 // ===================================================
 function playSentence(index) {
   clearPauseTimer();
@@ -1128,11 +1178,11 @@ function playSentence(index) {
     scrollToActiveSentence();
   }
 
-  updateSceneArtwork(sentence);
+  // 🔖 章バッジの動的更新
+  updateChapterBadge(sentence);
 
-  const pct = ((index + 1) / book.sentences.length) * 100;
-  vDom.playerProgressFill.style.width = `${pct}%`;
-  vDom.currentSentenceNum.textContent = `#${index + 1}`;
+  updateSceneArtwork(sentence);
+  updateStaticPlaybackProgress();
 
   const audioBlobUrl = viewerState.audioUrls.get(sentence.audio_path);
   if (audioBlobUrl) {
@@ -1153,6 +1203,56 @@ function playSentence(index) {
         playSentence(index + 1);
       }
     }, 2000);
+  }
+}
+
+// 🔖 章バッジの動的描画
+function updateChapterBadge(sentence) {
+  if (!vDom.chapterBadge) return;
+  const chapterText = (sentence && sentence.chapter) ? sentence.chapter.trim() : "";
+
+  if (chapterText) {
+    vDom.chapterBadge.textContent = `🔖 ${chapterText}`;
+    vDom.chapterBadge.style.display = "inline-flex";
+  } else {
+    vDom.chapterBadge.style.display = "none";
+  }
+}
+
+// 静的時間・プログレス更新（文切り替え時）
+function updateStaticPlaybackProgress() {
+  const currentBaseSec = viewerState.sentenceOffsets[viewerState.currentIndex] || 0.0;
+  const totalSec = viewerState.totalDuration || 1.0;
+
+  if (vDom.timeCurrent) {
+    vDom.timeCurrent.textContent = formatDuration(currentBaseSec);
+  }
+  if (vDom.timeTotal) {
+    vDom.timeTotal.textContent = formatDuration(totalSec);
+  }
+
+  const pct = Math.min(100, Math.max(0, (currentBaseSec / totalSec) * 100));
+  if (vDom.playerProgressFill) {
+    vDom.playerProgressFill.style.width = `${pct}%`;
+  }
+}
+
+// 音声再生中のリアルタイム時間・プログレス追従
+function updateRealtimePlaybackProgress() {
+  if (!viewerState.isPlaying && vDom.audioPlayer.paused) return;
+
+  const currentBaseSec = viewerState.sentenceOffsets[viewerState.currentIndex] || 0.0;
+  const sentenceCurrentTime = vDom.audioPlayer.currentTime || 0.0;
+  const totalElapsedSec = currentBaseSec + sentenceCurrentTime;
+  const totalSec = viewerState.totalDuration || 1.0;
+
+  if (vDom.timeCurrent) {
+    vDom.timeCurrent.textContent = formatDuration(totalElapsedSec);
+  }
+
+  const pct = Math.min(100, Math.max(0, (totalElapsedSec / totalSec) * 100));
+  if (vDom.playerProgressFill) {
+    vDom.playerProgressFill.style.width = `${pct}%`;
   }
 }
 
@@ -1185,12 +1285,8 @@ function updateSceneArtwork(sentence) {
 }
 
 function scrollToActiveSentence() {
-  if (vDom.chatModal && vDom.chatModal.classList.contains("active")) {
-    return;
-  }
-  if (vDom.charactersModal && vDom.charactersModal.classList.contains("active")) {
-    return;
-  }
+  if (vDom.chatModal && vDom.chatModal.classList.contains("active")) return;
+  if (vDom.charactersModal && vDom.charactersModal.classList.contains("active")) return;
 
   const el = document.getElementById(`v-sentence-${viewerState.currentIndex}`);
   const stage = vDom.textStage;
@@ -1280,7 +1376,18 @@ function handleProgressClick(e) {
   const rect = vDom.progressWrapper.getBoundingClientRect();
   const clickX = e.clientX - rect.left;
   const ratio = Math.max(0, Math.min(1, clickX / rect.width));
-  const targetIndex = Math.floor(ratio * viewerState.currentBook.sentences.length);
+
+  // 時間比率から該当センテンスを逆算
+  const targetTimeSec = ratio * viewerState.totalDuration;
+  let targetIndex = 0;
+
+  for (let i = viewerState.sentenceOffsets.length - 1; i >= 0; i--) {
+    if (targetTimeSec >= viewerState.sentenceOffsets[i]) {
+      targetIndex = i;
+      break;
+    }
+  }
+
   playSentence(targetIndex);
 }
 
@@ -1313,11 +1420,11 @@ function renderBookInfoPanel(book) {
   vDom.infoPanelTitle.textContent = book.title;
   vDom.infoPanelAuthor.textContent = `${book.author} 著`;
 
-  const estMinutes = Math.max(1, Math.round((book.sentences.length * 6) / 60));
+  const totalMin = Math.max(1, Math.round(viewerState.totalDuration / 60));
   vDom.infoPanelStats.innerHTML = `
     <span>全 <strong>${book.sentences.length}</strong> 文</span> | 
     <span>挿絵 <strong>${book.scenes.length}</strong> 場面</span> | 
-    <span>朗読 約 <strong>${estMinutes}</strong> 分</span>
+    <span>総朗読 <strong>${formatDuration(viewerState.totalDuration)}</strong> (約${totalMin}分)</span>
   `;
 
   vDom.infoPanelScenesList.innerHTML = "";
