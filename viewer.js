@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.9] 🔖章バッジ動的更新＆ミリ秒精度リアルタイム時間表示（mm:ss / mm:ss）統合
+// [稼働Ver 作業版 Rev.10] 朗読キャスト（character_name）スマート表示＆システムバージョン v1.6.2 統合
 
 // アプリケーション状態
 const viewerState = {
@@ -130,7 +130,7 @@ function initViewerVersion() {
     if (window.APP_VERSION_CONFIG) {
       vDom.shelfVerBadge.textContent = window.APP_VERSION_CONFIG.systemVersion;
     } else {
-      vDom.shelfVerBadge.textContent = "v1.6.1";
+      vDom.shelfVerBadge.textContent = "v1.6.2";
     }
   }
 }
@@ -596,10 +596,24 @@ async function handleZipFileSelect(e) {
       coverBlob = imageDataMap[meta.scenes[0].image_path] || null;
     }
 
+    // 朗読キャラクター名の安全解決（メタデータ直結＆フォールバック）
+    let charName = (meta.character_name || "").trim();
+    if (!charName && meta.speaker_id) {
+      const defaultSpkMap = {
+        2: "四国めたん", 13: "青山龍星", 11: "玄野武宏", 52: "雀松朱司",
+        107: "東北ずん子", 109: "東北イタコ", 122: "暁記ミタマ", 20: "もち子さん",
+        10: "雨晴はう", 9: "波音リツ", 14: "冥鳴ひまり", 61: "中国うさぎ",
+        12: "白上虎太郎", 21: "剣崎雌雄"
+      };
+      charName = defaultSpkMap[meta.speaker_id] || "";
+    }
+
     const bookRecord = {
       id: bookId,
       title: meta.title,
       author: meta.author || "未詳",
+      character_name: charName,
+      speaker_id: meta.speaker_id || 2,
       total_sentences: meta.total_sentences || (meta.sentences ? meta.sentences.length : 0),
       total_duration: typeof meta.total_duration === "number" ? meta.total_duration : 0.0,
       sentences: meta.sentences || [],
@@ -870,6 +884,11 @@ function renderSingleBookCard(b, container) {
   const corrCount = Array.isArray(b.corrections) ? b.corrections.length : 0;
   const corrBadge = corrCount > 0 ? `<span class="book-card-corr-badge">⚠️ ${corrCount}件</span>` : "";
 
+  // 朗読キャスト名バッジ（character_name が存在する場合のみ表示）
+  const castBadge = b.character_name
+    ? `<span class="book-card-cast-badge" title="朗読: ${escapeHtml(b.character_name)}">🎙️ ${escapeHtml(b.character_name)}</span>`
+    : "";
+
   card.innerHTML = `
     <button class="book-card-delete-btn" data-id="${b.id}" data-title="${escapeHtml(b.title)}" title="本棚から削除">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -882,12 +901,15 @@ function renderSingleBookCard(b, container) {
     </div>
     <div class="book-card-info">
       <div class="book-card-title">${escapeHtml(b.title)}</div>
-      <div class="book-card-footer">
+      <div class="book-card-meta-row">
         <span class="book-card-author">${escapeHtml(b.author)}</span>
+        ${castBadge}
+      </div>
+      <div class="book-card-footer">
         <div class="book-card-badges">
           ${corrBadge}
-          <span class="book-card-bookmark-badge">${pct}% 読了</span>
         </div>
+        <span class="book-card-bookmark-badge">${pct}% 読了</span>
       </div>
     </div>
   `;
@@ -956,7 +978,13 @@ function openBook(book) {
   }
 
   vDom.bookNavTitle.textContent = book.title;
-  vDom.bookNavAuthor.textContent = book.author;
+
+  // プレイヤー上部：著者名と朗読キャスト名を洗練されたタイポグラフィで描画
+  if (book.character_name) {
+    vDom.bookNavAuthor.innerHTML = `${escapeHtml(book.author)} <span class="player-nav-cast">🎙️ ${escapeHtml(book.character_name)}</span>`;
+  } else {
+    vDom.bookNavAuthor.textContent = book.author;
+  }
 
   if (vDom.timeTotal) {
     vDom.timeTotal.textContent = formatDuration(viewerState.totalDuration);
@@ -1405,10 +1433,11 @@ function updateMediaSessionMetadata() {
 
   const b = viewerState.currentBook;
   const currentImg = vDom.sceneImage.src || "";
+  const artistText = b.character_name ? `${b.author} (朗読: ${b.character_name})` : b.author;
 
   navigator.mediaSession.metadata = new MediaMetadata({
     title: b.title,
-    artist: b.author,
+    artist: artistText,
     album: "青空文庫 極上朗読シネマ",
     artwork: currentImg ? [{ src: currentImg, sizes: "768x432", type: "image/jpeg" }] : []
   });
@@ -1418,7 +1447,9 @@ function renderBookInfoPanel(book) {
   if (!vDom.chatBookInfoPanel) return;
 
   vDom.infoPanelTitle.textContent = book.title;
-  vDom.infoPanelAuthor.textContent = `${book.author} 著`;
+
+  const narratorPart = book.character_name ? ` ／ 🎙️ 朗読: ${escapeHtml(book.character_name)}` : "";
+  vDom.infoPanelAuthor.textContent = `${book.author} 著${narratorPart}`;
 
   const totalMin = Math.max(1, Math.round(viewerState.totalDuration / 60));
   vDom.infoPanelStats.innerHTML = `
@@ -1517,6 +1548,7 @@ function exportCorrectionsToJSON() {
     exported_at: new Date().toISOString(),
     title: book.title,
     author: book.author,
+    character_name: book.character_name || "",
     total_candidates: candidateItems.length,
     candidates: candidateItems
   };
@@ -1542,7 +1574,8 @@ function copyCorrectionReportText() {
   }
 
   const sortedIndices = Array.from(viewerState.corrections).sort((a, b) => a - b);
-  const header = `【朗読校正レポート】『${book.title}』（${book.author} 著）\nチェック日時: ${new Date().toLocaleString()}\n全 ${sortedIndices.length} 箇所の要検証文\n----------------------------------------\n\n`;
+  const narratorInfo = book.character_name ? ` (朗読: 🎙️ ${book.character_name})` : "";
+  const header = `【朗読校正レポート】『${book.title}』（${book.author} 著${narratorInfo}）\nチェック日時: ${new Date().toLocaleString()}\n全 ${sortedIndices.length} 箇所の要検証文\n----------------------------------------\n\n`;
 
   const body = sortedIndices.map((idx) => {
     const s = book.sentences[idx];
