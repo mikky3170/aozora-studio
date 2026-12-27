@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.9] 🔖章バッジ表示エリア＆時間プログレス表示（経過時間 / 総時間）刷新 -->
+<!-- [稼働Ver 作業版 Rev.10] 📱 ホーム画面追加用アプリアイコン（apple-touch-icon / PWA Web App Manifest / favicon）完全対応 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -6,8 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="青空朗読">
+  <meta name="application-name" content="青空朗読">
   <meta name="theme-color" content="#06080d">
   <title>青空文庫 極上朗読シネマ</title>
+
+  <!-- ホーム画面追加用アプリアイコン ＆ PWAマニフェスト -->
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="manifest" href="manifest.json">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,7 +37,7 @@
           <h1>名作本棚</h1>
           <span class="brand-sub">CINEMA LOUNGE</span>
         </div>
-        <span class="shelf-ver-badge" id="shelfVerBadge">v1.6.1</span>
+        <span class="shelf-ver-badge" id="shelfVerBadge">v1.6.3</span>
       </div>
       <div class="shelf-header-actions">
         <button class="btn-settings" id="settingsBtn" title="設定 (Gemini APIキー等)">
