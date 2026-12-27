@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.7] 多階層スマート本棚ナビ・校正モードON/OFFトグル・文学サロンヘッダー最適化統合 -->
+<!-- [稼働Ver 作業版 Rev.8] 登場人物ポートレートモーダル構造＆ナビゲーションボタン追加 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -96,6 +96,10 @@
       </div>
 
       <div class="nav-actions">
+        <!-- 登場人物ポートレート一覧ボタン -->
+        <button class="nav-btn nav-pill-btn nav-chars-btn" id="charactersBtn" title="登場人物一覧">
+          <span class="chars-btn-icon">👥</span>
+        </button>
         <!-- 校正モード ON/OFF トグルボタン -->
         <button class="nav-btn nav-pill-btn nav-corr-toggle-btn" id="toggleCorrectionModeBtn" title="校正モードの切替 (ONで⚠️マークの付け外し)">
           <span class="corr-toggle-icon">✏️</span>
@@ -207,6 +211,27 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 登場人物ポートレートモーダル -->
+  <div id="charactersModal" class="characters-modal">
+    <div class="characters-modal-content">
+      <header class="characters-header">
+        <div class="characters-header-left">
+          <span class="characters-header-icon">👥</span>
+          <h3>登場人物</h3>
+          <span class="era-setting-badge" id="charactersEraBadge" style="display: none;"></span>
+        </div>
+        <button class="characters-close-btn" id="charactersCloseBtn" title="閉じる">&times;</button>
+      </header>
+      <main class="characters-body">
+        <div class="characters-empty-state" id="charactersEmptyState" style="display: none;">
+          <div class="empty-icon">👥</div>
+          <p>この作品には登場人物データがありません。</p>
+        </div>
+        <div class="characters-grid" id="charactersGrid"></div>
+      </main>
     </div>
   </div>
 
