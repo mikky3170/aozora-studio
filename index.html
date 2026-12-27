@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.10] 📱 ホーム画面追加用アプリアイコン（apple-touch-icon / PWA Web App Manifest / favicon）完全対応 -->
+<!-- [稼働Ver 作業版 Rev.11] 📱 アプリアイコン最大化表示（purpose: any / キャッシュクリア強制反映仕様） -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -11,10 +11,11 @@
   <meta name="theme-color" content="#06080d">
   <title>青空文庫 極上朗読シネマ</title>
 
-  <!-- ホーム画面追加用アプリアイコン ＆ PWAマニフェスト -->
-  <link rel="apple-touch-icon" href="icon.png">
-  <link rel="icon" type="image/png" href="icon.png">
-  <link rel="manifest" href="manifest.json">
+  <!-- ホーム画面追加用アプリアイコン ＆ PWAマニフェスト（大アイコン最大化表示 ＆ キャッシュ強制更新仕様） -->
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon.png?v=2">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon.png?v=2">
+  <link rel="manifest" href="./manifest.json?v=2">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
