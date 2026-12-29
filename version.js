@@ -1,17 +1,17 @@
-// [稼働Ver 作業版 Rev.21] 統一システムバージョン v1.6.4 定義（タイトル視覚ヒエラルキー・上部Aa集約・挿絵ON/OFF・下部再生デッキ2段分離・文学サロン途中切れ根絶統合版）
+// [稼働Ver 作業版 Rev.22] 統一システムバージョン v1.6.5 定義（行間・余白・ハイライト切替・イマーシブモード・再生デッキゆったり配置・カルテ刷新統合版）
 
 const APP_VERSION_CONFIG = {
   appTitle: "青空文庫 VOICEVOX 文学スタジオ",
-  systemVersion: "v1.6.4",
+  systemVersion: "v1.6.5",
   serverRev: "Rev.56",
   studioUIRev: "Rev.21",
   studioJSRev: "Rev.33",
   studioCSSRev: "Rev.21",
-  viewerHTMLRev: "Rev.12",
-  viewerJSRev: "Rev.11",
-  viewerCSSRev: "Rev.12",
+  viewerHTMLRev: "Rev.13",
+  viewerJSRev: "Rev.12",
+  viewerCSSRev: "Rev.13",
   releaseDate: "2026-12-28",
-  build: "1.6.4"
+  build: "1.6.5"
 };
 
 // グローバルオブジェクトへの展開
