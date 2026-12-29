@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.12] タイトル視覚ヒエラルキー最適化・Aa設定パレット集約（挿絵ON/OFF・縦横切替）・下部2段オーディオデッキ構造化 -->
+<!-- [稼働Ver 作業版 Rev.13] Aa設定拡張（行間・余白・ハイライト切替）・文学サロンカルテ📜刷新＆✕削除・イマーシブモード対応 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -27,7 +27,7 @@
   
   <link rel="stylesheet" href="viewer.css">
 </head>
-<body class="font-shippori size-medium">
+<body class="font-shippori size-medium line-normal pad-normal hl-standard">
 
   <!-- 本棚画面（ライブラリ / プライベート書斎） -->
   <div id="shelfView" class="view-container active">
@@ -38,7 +38,7 @@
           <h1>名作本棚</h1>
           <span class="brand-sub">CINEMA LOUNGE</span>
         </div>
-        <span class="shelf-ver-badge" id="shelfVerBadge">v1.6.4</span>
+        <span class="shelf-ver-badge" id="shelfVerBadge">v1.6.5</span>
       </div>
       <div class="shelf-header-actions">
         <button class="btn-settings" id="settingsBtn" title="設定 (Gemini APIキー等)">
@@ -115,7 +115,7 @@
         <button class="nav-btn nav-pill-btn nav-chars-btn" id="charactersBtn" title="登場人物一覧">
           <span class="chars-btn-icon">👥</span>
         </button>
-        <!-- 読書環境・表示設定ボタン（Aa：挿絵・縦横・文字サイズ・フォント集約） -->
+        <!-- 読書環境・表示設定ボタン（Aa：行間・余白・ハイライト・挿絵・組版・フォント集約） -->
         <button class="nav-btn nav-pill-btn" id="textSettingsBtn" title="読書・表示設定">
           <span class="btn-label-aa">Aa</span>
         </button>
@@ -136,12 +136,12 @@
       <div class="scene-caption-overlay" id="sceneCaption">名場面</div>
     </section>
 
-    <!-- テキスト本文ステージ -->
+    <!-- テキスト本文ステージ（ワンタップ没入モード対応） -->
     <main class="text-stage horizontal" id="textStage">
       <div class="text-content-wrapper" id="textContent"></div>
     </main>
 
-    <!-- 再生コントロールバー（2段構成・中央緊縮集約デッキ） -->
+    <!-- 再生コントロールバー（2段構成・中央ゆったり集約デッキ・スリム設計） -->
     <footer class="player-controls">
       <!-- 最上段: 再生進行バー -->
       <div class="progress-bar-wrapper" id="progressWrapper">
@@ -161,7 +161,7 @@
         </div>
       </div>
 
-      <!-- 下段: メイン操作デッキ（中央キュッと集約＋右端サロン） -->
+      <!-- 下段: メイン操作デッキ（中央ゆったり配置＋右端サロン） -->
       <div class="control-deck-row">
         <div class="deck-spacer-left"></div>
         <div class="deck-cluster-center">
@@ -195,7 +195,7 @@
     </footer>
   </div>
 
-  <!-- 読書環境・表示設定パレット（Aaポップオーバー：挿絵・組版・文字サイズ・フォント集約） -->
+  <!-- 読書環境・表示設定パレット（Aaポップオーバー：行間・余白・ハイライトスタイル統合版） -->
   <div id="textSettingsPopover" class="settings-popover-backdrop">
     <div class="settings-popover-card">
       <div class="popover-header">
@@ -214,6 +214,39 @@
           <button class="layout-pill-btn" id="popoverOrientationBtn">
             <span class="pill-icon">📖</span>
             <span class="pill-text" id="orientationBtnText">横書き</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 行間設定セクション -->
+      <div class="popover-section">
+        <label class="popover-label">行間</label>
+        <div class="size-selector-pills">
+          <button class="line-pill-btn" data-line="tight">狭め</button>
+          <button class="line-pill-btn active" data-line="normal">標準</button>
+          <button class="line-pill-btn" data-line="loose">広め</button>
+        </div>
+      </div>
+
+      <!-- 余白設定セクション -->
+      <div class="popover-section">
+        <label class="popover-label">余白</label>
+        <div class="size-selector-pills">
+          <button class="pad-pill-btn" data-pad="narrow">狭め</button>
+          <button class="pad-pill-btn active" data-pad="normal">標準</button>
+          <button class="pad-pill-btn" data-pad="wide">広め</button>
+        </div>
+      </div>
+
+      <!-- ハイライトスタイル設定セクション -->
+      <div class="popover-section">
+        <label class="popover-label">朗読ハイライト</label>
+        <div class="highlight-selector-pills">
+          <button class="hl-pill-btn active" data-hl="standard">
+            <span>標準アンバー</span>
+          </button>
+          <button class="hl-pill-btn" data-hl="subtle">
+            <span>静寂アンバー（夜間推奨）</span>
           </button>
         </div>
       </div>
@@ -295,18 +328,14 @@
             <h3>文学サロン</h3>
           </div>
         </div>
-        <!-- レスポンシブ最適化 アイコンツールバー -->
+        <!-- レスポンシブ最適化 アイコンツールバー（カルテ📜刷新＆重複✕削除） -->
         <div class="chat-header-toolbar">
           <button class="chat-tool-btn corr-tool-btn" id="chatCorrectionBtn" title="校正メモ一覧">
             <span class="tool-icon">🔖</span>
             <span class="corr-badge-counter" id="chatCorrectionCount">0</span>
           </button>
-          <button class="chat-tool-btn" id="chatInfoBtn" title="作品カルテ（作品情報）">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="16" x2="12" y2="12"></line>
-              <line x1="12" y1="8" x2="12.01" y2="8"></line>
-            </svg>
+          <button class="chat-tool-btn" id="chatInfoBtn" title="作品カルテ（作品情報・場面一覧）">
+            <span class="tool-icon-carte">📜</span>
           </button>
           <button class="chat-tool-btn" id="chatCopyBtn" title="対話履歴をクリップボードにコピー">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -319,7 +348,6 @@
               <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
             </svg>
           </button>
-          <button class="chat-close-btn" id="chatCloseBtn" title="閉じる">&times;</button>
         </div>
       </header>
 
