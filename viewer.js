@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.13] 縦書き左右センタリング精密幾何計算・文字欠け根絶＆v1.6.5安定稼働版
+// [稼働Ver 作業版 Rev.14] 縦書き物理スペーサー自動注入・⛶全画面＆復帰FAB制御・本文誤タップ完全排除版
 
 // アプリケーション状態
 const viewerState = {
@@ -60,6 +60,8 @@ const vDom = {
   chapterBadge: document.getElementById("chapterBadge"),
   charactersBtn: document.getElementById("charactersBtn"),
   toggleCorrectionModeBtn: document.getElementById("toggleCorrectionModeBtn"),
+  enterImmersiveBtn: document.getElementById("enterImmersiveBtn"),
+  exitImmersiveFab: document.getElementById("exitImmersiveFab"),
   textSettingsBtn: document.getElementById("textSettingsBtn"),
   textSettingsPopover: document.getElementById("textSettingsPopover"),
   closeTextSettingsBtn: document.getElementById("closeTextSettingsBtn"),
@@ -137,7 +139,7 @@ function initViewerVersion() {
     if (window.APP_VERSION_CONFIG) {
       vDom.shelfVerBadge.textContent = window.APP_VERSION_CONFIG.systemVersion;
     } else {
-      vDom.shelfVerBadge.textContent = "v1.6.5";
+      vDom.shelfVerBadge.textContent = "v1.6.6";
     }
   }
 }
@@ -404,6 +406,14 @@ function setupEventListeners() {
     });
   }
 
+  // シネマ・イマーシブモード（全画面没入）の専用制御
+  if (vDom.enterImmersiveBtn) {
+    vDom.enterImmersiveBtn.addEventListener("click", toggleImmersiveMode);
+  }
+  if (vDom.exitImmersiveFab) {
+    vDom.exitImmersiveFab.addEventListener("click", exitImmersiveMode);
+  }
+
   // フォント・サイズ・行間・余白・ハイライト選択イベント
   document.querySelectorAll(".font-item-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -429,13 +439,6 @@ function setupEventListeners() {
     btn.addEventListener("click", () => {
       applyTypography({ hl: btn.getAttribute("data-hl") });
     });
-  });
-
-  // 本文ステージのクリックによるイマーシブモード（全画面没入）トグル
-  vDom.textStage.addEventListener("click", (e) => {
-    if (!e.target.closest(".sentence-text-body") && !e.target.closest(".sentence-corr-btn")) {
-      toggleImmersiveMode();
-    }
   });
 
   // プレイヤーから本棚へ戻る
@@ -1145,8 +1148,17 @@ function cleanupBlobUrls() {
   viewerState.imageUrls.clear();
 }
 
+// 本文レンダリング（縦書き物理エッジスペーサー注入により文字欠け根本根絶）
 function renderTextContent(sentences) {
   vDom.textContent.innerHTML = "";
+
+  // 1. スクロール開始端（縦書き右端）用 物理スペーサー
+  const startSpacer = document.createElement("div");
+  startSpacer.className = "v-edge-spacer";
+  startSpacer.setAttribute("aria-hidden", "true");
+  vDom.textContent.appendChild(startSpacer);
+
+  // 2. センテンス要素の生成と配置
   sentences.forEach((s) => {
     const el = document.createElement("div");
     el.className = "viewer-sentence";
@@ -1175,6 +1187,12 @@ function renderTextContent(sentences) {
 
     vDom.textContent.appendChild(el);
   });
+
+  // 3. スクロール終端（縦書き左端）用 物理スペーサー（ブラウザのpadding切り捨てバグをボックスモデルで完全防止）
+  const endSpacer = document.createElement("div");
+  endSpacer.className = "v-edge-spacer";
+  endSpacer.setAttribute("aria-hidden", "true");
+  vDom.textContent.appendChild(endSpacer);
 }
 
 async function toggleSentenceCorrection(index) {
@@ -1433,7 +1451,7 @@ function scrollToActiveSentence() {
     const stageWidth = stage.clientWidth;
     const elOffsetLeft = el.offsetLeft;
     const elWidth = el.offsetWidth;
-    // 画面中央に精密配置（両端に安全余白が自動保持され、文字スライスを物理防止）
+    // 画面中央に精密配置（両端の物理スペーサーと連携し、文字・ルビの欠けを完全排除）
     const targetScrollLeft = elOffsetLeft - (stageWidth - elWidth) / 2;
     stage.scrollTo({ left: targetScrollLeft, behavior: "smooth" });
   } else {
