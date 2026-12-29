@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.10] 朗読キャスト（character_name）スマート表示＆システムバージョン v1.6.2 統合
+// [稼働Ver 作業版 Rev.11] タイトル階層表示・挿絵ON/OFF・Aaパレット集約・下部2段デッキ・Gemini途中切れ根絶（maxOutputTokens/タイムアウト/フォールバック）統合版
 
 // アプリケーション状態
 const viewerState = {
@@ -11,6 +11,7 @@ const viewerState = {
   sentencePause: 0.3, // 句点（丸）での息継ぎ・間隔（秒）
   pauseTimerId: null, // 息継ぎ待機用タイマー
   isVertical: false,
+  showIllustration: true, // 挿絵の表示 ON/OFF フラグ
   isCorrectionMode: false, // 校正モード ON/OFF フラグ
   shelfViewMode: "hierarchy", // "hierarchy" (作者別階層) または "flat" (全作品一覧)
   shelfNav: {
@@ -51,13 +52,17 @@ const vDom = {
   backToShelfBtn: document.getElementById("backToShelfBtn"),
   bookNavTitle: document.getElementById("bookNavTitle"),
   bookNavAuthor: document.getElementById("bookNavAuthor"),
+  bookNavCast: document.getElementById("bookNavCast"),
   chapterBadge: document.getElementById("chapterBadge"),
   charactersBtn: document.getElementById("charactersBtn"),
   toggleCorrectionModeBtn: document.getElementById("toggleCorrectionModeBtn"),
   textSettingsBtn: document.getElementById("textSettingsBtn"),
-  toggleOrientationBtn: document.getElementById("toggleOrientationBtn"),
   textSettingsPopover: document.getElementById("textSettingsPopover"),
   closeTextSettingsBtn: document.getElementById("closeTextSettingsBtn"),
+  toggleIllustrationBtn: document.getElementById("toggleIllustrationBtn"),
+  illustrationBtnText: document.getElementById("illustrationBtnText"),
+  popoverOrientationBtn: document.getElementById("popoverOrientationBtn"),
+  orientationBtnText: document.getElementById("orientationBtnText"),
   charactersModal: document.getElementById("charactersModal"),
   charactersCloseBtn: document.getElementById("charactersCloseBtn"),
   charactersEraBadge: document.getElementById("charactersEraBadge"),
@@ -72,8 +77,6 @@ const vDom = {
   playerProgressFill: document.getElementById("playerProgressFill"),
   timeCurrent: document.getElementById("timeCurrent"),
   timeTotal: document.getElementById("timeTotal"),
-  currentSentenceNum: document.getElementById("currentSentenceNum"),
-  totalSentenceNum: document.getElementById("totalSentenceNum"),
   speedToggleBtn: document.getElementById("speedToggleBtn"),
   pauseToggleBtn: document.getElementById("pauseToggleBtn"),
   prevSentenceBtn: document.getElementById("prevSentenceBtn"),
@@ -117,6 +120,7 @@ const vDom = {
 window.addEventListener("DOMContentLoaded", async () => {
   initViewerVersion();
   initTypographySettings();
+  initIllustrationSetting();
   await initIndexedDB();
   setupEventListeners();
   setupMediaSession();
@@ -130,7 +134,7 @@ function initViewerVersion() {
     if (window.APP_VERSION_CONFIG) {
       vDom.shelfVerBadge.textContent = window.APP_VERSION_CONFIG.systemVersion;
     } else {
-      vDom.shelfVerBadge.textContent = "v1.6.2";
+      vDom.shelfVerBadge.textContent = "v1.6.4";
     }
   }
 }
@@ -160,6 +164,32 @@ function applyTypography(font, size) {
   document.querySelectorAll(".size-pill-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-size") === size);
   });
+}
+
+// 挿絵ON/OFF設定の初期化と復元
+function initIllustrationSetting() {
+  const savedIll = localStorage.getItem("aozora_viewer_illustration");
+  viewerState.showIllustration = savedIll !== null ? savedIll === "true" : true;
+  applyIllustrationSettingUI();
+}
+
+function applyIllustrationSettingUI() {
+  const isVisible = viewerState.showIllustration;
+  document.body.classList.toggle("hide-illustrations", !isVisible);
+
+  if (vDom.illustrationBtnText) {
+    vDom.illustrationBtnText.textContent = isVisible ? "挿絵: 表示" : "挿絵: 非表示";
+  }
+  if (vDom.toggleIllustrationBtn) {
+    vDom.toggleIllustrationBtn.classList.toggle("active", isVisible);
+  }
+  localStorage.setItem("aozora_viewer_illustration", String(isVisible));
+}
+
+function toggleIllustrationSetting() {
+  viewerState.showIllustration = !viewerState.showIllustration;
+  applyIllustrationSettingUI();
+  scrollToActiveSentence();
 }
 
 // ===================================================
@@ -280,7 +310,7 @@ function setupEventListeners() {
     vDom.shelfViewModeBtn.addEventListener("click", toggleShelfViewMode);
   }
 
-  // 読書設定パレット
+  // 読書・表示設定パレット（Aa）
   if (vDom.textSettingsBtn) {
     vDom.textSettingsBtn.addEventListener("click", openTextSettings);
   }
@@ -291,6 +321,16 @@ function setupEventListeners() {
     vDom.textSettingsPopover.addEventListener("click", (e) => {
       if (e.target === vDom.textSettingsPopover) closeTextSettings();
     });
+  }
+
+  // 挿絵ON/OFF
+  if (vDom.toggleIllustrationBtn) {
+    vDom.toggleIllustrationBtn.addEventListener("click", toggleIllustrationSetting);
+  }
+
+  // 縦書き/横書き切替（Aaポップオーバー内）
+  if (vDom.popoverOrientationBtn) {
+    vDom.popoverOrientationBtn.addEventListener("click", toggleOrientation);
   }
 
   // 登場人物モーダル
@@ -331,8 +371,7 @@ function setupEventListeners() {
     vDom.toggleCorrectionModeBtn.addEventListener("click", toggleCorrectionMode);
   }
 
-  vDom.toggleOrientationBtn.addEventListener("click", toggleOrientation);
-
+  // 再生操作デッキ
   vDom.playPauseBtn.addEventListener("click", togglePlayPause);
   vDom.prevSentenceBtn.addEventListener("click", () => skipSentence(-1));
   vDom.nextSentenceBtn.addEventListener("click", () => skipSentence(1));
@@ -884,7 +923,7 @@ function renderSingleBookCard(b, container) {
   const corrCount = Array.isArray(b.corrections) ? b.corrections.length : 0;
   const corrBadge = corrCount > 0 ? `<span class="book-card-corr-badge">⚠️ ${corrCount}件</span>` : "";
 
-  // 朗読キャスト名バッジ（character_name が存在する場合のみ表示）
+  // 朗読キャスト名バッジ
   const castBadge = b.character_name
     ? `<span class="book-card-cast-badge" title="朗読: ${escapeHtml(b.character_name)}">🎙️ ${escapeHtml(b.character_name)}</span>`
     : "";
@@ -953,7 +992,7 @@ function showPlayerView() {
 }
 
 // ===================================================
-// 読書画面の起動とレンダリング（しおり＆時間アーキテクチャ構築）
+// 読書画面の起動とレンダリング（タイトルヒエラルキー＆時間管理）
 // ===================================================
 function openBook(book) {
   clearPauseTimer();
@@ -977,13 +1016,20 @@ function openBook(book) {
     viewerState.imageUrls.set(path, URL.createObjectURL(book.imageData[path]));
   }
 
+  // プレイヤー上部：作品タイトル（最大・太字）
   vDom.bookNavTitle.textContent = book.title;
 
-  // プレイヤー上部：著者名と朗読キャスト名を洗練されたタイポグラフィで描画
-  if (book.character_name) {
-    vDom.bookNavAuthor.innerHTML = `${escapeHtml(book.author)} <span class="player-nav-cast">🎙️ ${escapeHtml(book.character_name)}</span>`;
-  } else {
-    vDom.bookNavAuthor.textContent = book.author;
+  // 著者名（次点・シルバー）
+  vDom.bookNavAuthor.textContent = book.author || "未詳";
+
+  // 朗読キャスト（控えめな小ピルバッジ）
+  if (vDom.bookNavCast) {
+    if (book.character_name) {
+      vDom.bookNavCast.textContent = `🎙️ ${book.character_name}`;
+      vDom.bookNavCast.style.display = "inline-flex";
+    } else {
+      vDom.bookNavCast.style.display = "none";
+    }
   }
 
   if (vDom.timeTotal) {
@@ -994,6 +1040,7 @@ function openBook(book) {
   renderTextContent(book.sentences);
   updateCorrectionBadgeCount();
   applyCorrectionModeUI();
+  applyIllustrationSettingUI();
   renderChatMessagesFromHistory();
 
   showPlayerView();
@@ -1090,16 +1137,17 @@ function updateCorrectionBadgeCount() {
   if (vDom.panelCorrectionCountBadge) vDom.panelCorrectionCountBadge.textContent = `${count} 箇所`;
 }
 
+// 縦書き/横書き切替
 function toggleOrientation() {
   viewerState.isVertical = !viewerState.isVertical;
   if (viewerState.isVertical) {
     vDom.textStage.classList.remove("horizontal");
     vDom.textStage.classList.add("vertical");
-    vDom.toggleOrientationBtn.textContent = "横";
+    if (vDom.orientationBtnText) vDom.orientationBtnText.textContent = "縦書き";
   } else {
     vDom.textStage.classList.remove("vertical");
     vDom.textStage.classList.add("horizontal");
-    vDom.toggleOrientationBtn.textContent = "縦";
+    if (vDom.orientationBtnText) vDom.orientationBtnText.textContent = "横書き";
   }
   scrollToActiveSentence();
 }
@@ -1592,7 +1640,7 @@ function copyCorrectionReportText() {
 }
 
 // ===================================================
-// 読後対話（文学サロン＆読書ノート）
+// 読後対話（文学サロン＆読書ノート：途中切れ根絶エンジン）
 // ===================================================
 function showChatModal(autoTrigger = false) {
   vDom.chatModal.classList.add("active");
@@ -1675,6 +1723,7 @@ async function handleChatSend() {
   await executeChatPipeline(userText, userText);
 }
 
+// Gemini API呼出（途中切れ根絶・maxOutputTokens/20秒タイムアウト/自動フォールバック）
 async function executeChatPipeline(displayUserText, systemQueryPrompt) {
   const savedApiKey = localStorage.getItem("aozora_gemini_api_key") || "";
   appendAndSaveChatMessage("user", displayUserText);
@@ -1697,43 +1746,68 @@ async function executeChatPipeline(displayUserText, systemQueryPrompt) {
 
 読者の以下の発言・リクエストに対して、作品のテーマ、時代背景、登場人物の心理に寄り添いながら、美しく味わい深い日本語で返答してください。
 
-【出力フォーマットの厳格ルール】
+【出力フォーマット・完結性の厳格ルール】
 1. スマホ画面で快適に読めるよう、段落ごとに必ず空行を1行空けてください。
 2. 重要なキーワードや登場人物名は **太字** で強調してください。
 3. 項目や要点は - 箇条書き を用いて美しく整理してください。
 4. 批評家としての上から目線ではなく、文学を愛する良き対話相手として丁寧かつ知的に語りかけてください。
+5. 【重要・完全完結義務】思考がどれほど深まっても、必ず指定出力枠内で美しい結論・結びの一文まで完結させてください。絶対に文の途中や思考の途中で切断されたまま出力を終了してはなりません。
 
 読者のリクエスト:
 ${systemQueryPrompt}
 `;
 
+    // 厳格指定モデル体系（第1優先: gemini-3.5-flash-lite, 第2優先: gemini-flash-lite-latest）
     const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
     let aiResponse = "";
+    let lastError = null;
 
     for (const m of models) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${savedApiKey}`;
+
+      // 20秒タイムアウト用 AbortController
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+
       try {
         const resp = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.7 }
+            generationConfig: {
+              temperature: 0.7,
+              maxOutputTokens: 2500 // 足切りを根絶する十分なバッファ
+            }
           })
         });
+
+        clearTimeout(timeoutId);
+
         if (resp.ok) {
           const resJson = await resp.json();
-          aiResponse = resJson.candidates[0].content.parts[0].text;
-          break;
+          if (resJson.candidates && resJson.candidates.length > 0 && resJson.candidates[0].content) {
+            aiResponse = resJson.candidates[0].content.parts[0].text || "";
+            // 応答が正常に得られたらループ脱出
+            if (aiResponse.trim().length > 0) {
+              break;
+            }
+          }
+        } else {
+          lastError = new Error(`HTTP ${resp.status}`);
         }
       } catch (e) {
+        clearTimeout(timeoutId);
+        lastError = e;
+        // タイムアウトまたは通信エラー時は第2優先モデルへ自動フォールバック
         continue;
       }
     }
 
     removeTempThinkingMessage(thinkingId);
 
-    const finalText = aiResponse || "通信に失敗しました。時間をおいてもう一度お試しください。";
+    const finalText = aiResponse || (lastError ? `通信が混雑しています。少し時間をおいてもう一度お試しください。（${lastError.message}）` : "通信に失敗しました。もう一度お試しください。");
     appendAndSaveChatMessage("ai", finalText);
 
   } catch (err) {
