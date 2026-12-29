@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.14] 縦書き・横書き上下左右均等余白＆文字欠け（上下・左右端めり込み）根本根絶アーキテクチャ統合版 */
+/* [稼働Ver 作業版 Rev.15] 縦書き物理スペーサー対応・左右端文字欠け完全根絶・下部バー極限スリム化＆中央ワイドデッキ・⛶全画面＆復帰FABデザイン統合版 */
 
 :root {
   --bg-deep: #06080d;
@@ -63,71 +63,70 @@ body.line-loose .viewer-sentence { line-height: 2.40 !important; }
 
 /* ===================================================
    余白（上下左右全方位均等）多重ガード設計
-   外枠（.text-stage）で上下を確保し、内枠（.text-content-wrapper）で左右を物理保証
    =================================================== */
 
 /* 1. 狭め（上下左右 12px 均等余白） */
 body.pad-narrow .text-stage.horizontal {
-  padding-top: 12px !important;
-  padding-bottom: 12px !important;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
 }
 body.pad-narrow .text-stage.horizontal .text-content-wrapper {
   padding-left: 12px !important;
   padding-right: 12px !important;
 }
 body.pad-narrow .text-stage.vertical {
-  padding-top: 12px !important;
-  padding-bottom: 12px !important;
+  padding-top: 10px !important;
+  padding-bottom: 10px !important;
 }
 body.pad-narrow .text-stage.vertical .text-content-wrapper {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
+
+/* 2. 標準（上下左右 18px 均等余白） */
+body.pad-normal .text-stage.horizontal {
+  padding-top: 16px !important;
+  padding-bottom: 16px !important;
+}
+body.pad-normal .text-stage.horizontal .text-content-wrapper {
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+body.pad-normal .text-stage.vertical {
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+}
+body.pad-normal .text-stage.vertical .text-content-wrapper {
   padding-left: 14px !important;
   padding-right: 14px !important;
 }
 
-/* 2. 標準（上下左右 20px 均等余白・文字欠け根絶の黄金比） */
-body.pad-normal .text-stage.horizontal {
-  padding-top: 20px !important;
-  padding-bottom: 20px !important;
-}
-body.pad-normal .text-stage.horizontal .text-content-wrapper {
-  padding-left: 18px !important;
-  padding-right: 18px !important;
-}
-body.pad-normal .text-stage.vertical {
-  padding-top: 18px !important;
-  padding-bottom: 18px !important;
-}
-body.pad-normal .text-stage.vertical .text-content-wrapper {
-  padding-left: 22px !important;
-  padding-right: 22px !important;
-}
-
-/* 3. 広め（上下左右 28px 均等余白・額縁スタイル） */
+/* 3. 広め（上下左右 26px 均等余白・額縁スタイル） */
 body.pad-wide .text-stage.horizontal {
-  padding-top: 28px !important;
-  padding-bottom: 28px !important;
+  padding-top: 24px !important;
+  padding-bottom: 24px !important;
 }
 body.pad-wide .text-stage.horizontal .text-content-wrapper {
-  padding-left: 26px !important;
-  padding-right: 26px !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
 }
 body.pad-wide .text-stage.vertical {
-  padding-top: 26px !important;
-  padding-bottom: 26px !important;
+  padding-top: 22px !important;
+  padding-bottom: 22px !important;
 }
 body.pad-wide .text-stage.vertical .text-content-wrapper {
-  padding-left: 30px !important;
-  padding-right: 30px !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
 }
 
-/* 挿絵非表示時の余白自動拡張（文庫本没入スタイル） */
-body.hide-illustrations.pad-narrow .text-stage.horizontal { padding-top: 18px !important; padding-bottom: 18px !important; }
-body.hide-illustrations.pad-normal .text-stage.horizontal { padding-top: 26px !important; padding-bottom: 26px !important; }
-body.hide-illustrations.pad-wide .text-stage.horizontal { padding-top: 34px !important; padding-bottom: 34px !important; }
+/* 挿絵非表示時の余白自動拡張 */
+body.hide-illustrations.pad-narrow .text-stage.horizontal { padding-top: 16px !important; padding-bottom: 16px !important; }
+body.hide-illustrations.pad-normal .text-stage.horizontal { padding-top: 22px !important; padding-bottom: 22px !important; }
+body.hide-illustrations.pad-wide .text-stage.horizontal { padding-top: 30px !important; padding-bottom: 30px !important; }
 
-body.hide-illustrations.pad-narrow .text-stage.vertical { padding-top: 18px !important; padding-bottom: 18px !important; }
-body.hide-illustrations.pad-normal .text-stage.vertical { padding-top: 26px !important; padding-bottom: 26px !important; }
-body.hide-illustrations.pad-wide .text-stage.vertical { padding-top: 34px !important; padding-bottom: 34px !important; }
+body.hide-illustrations.pad-narrow .text-stage.vertical { padding-top: 16px !important; padding-bottom: 16px !important; }
+body.hide-illustrations.pad-normal .text-stage.vertical { padding-top: 22px !important; padding-bottom: 22px !important; }
+body.hide-illustrations.pad-wide .text-stage.vertical { padding-top: 30px !important; padding-bottom: 30px !important; }
 
 /* 画面切り替えコンテナ */
 .view-container {
@@ -168,6 +167,42 @@ body.immersive-mode .player-controls {
 
 body.immersive-mode .scene-caption-overlay {
   opacity: 0 !important;
+}
+
+/* 全画面からの復帰専用フローティングアクションボタン（FAB） */
+.immersive-exit-fab {
+  position: fixed;
+  top: calc(var(--safe-top) + 12px);
+  right: 14px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(10, 14, 22, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-gold);
+  color: var(--accent-gold);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 200;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 0 10px var(--accent-gold-glow);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.immersive-mode .immersive-exit-fab {
+  display: flex;
+  opacity: 0.9;
+  transform: scale(1);
+}
+
+.immersive-exit-fab:active {
+  transform: scale(0.92);
+  background: rgba(245, 158, 11, 0.2);
+  opacity: 1;
 }
 
 /* ===================================================
@@ -708,7 +743,7 @@ body.immersive-mode .scene-caption-overlay {
   background: transparent;
   border: none;
   color: var(--text-main);
-  min-width: 32px;
+  min-width: 30px;
   height: 32px;
   border-radius: 16px;
   display: flex;
@@ -717,7 +752,7 @@ body.immersive-mode .scene-caption-overlay {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  padding: 0 6px;
+  padding: 0 5px;
   gap: 2px;
   transition: all 0.15s ease;
 }
@@ -731,7 +766,7 @@ body.immersive-mode .scene-caption-overlay {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
-  padding: 0 8px 0 5px;
+  padding: 0 7px 0 4px;
   flex-shrink: 0;
 }
 
@@ -743,7 +778,7 @@ body.immersive-mode .scene-caption-overlay {
 .nav-title-box {
   text-align: center;
   flex: 1;
-  padding: 0 6px;
+  padding: 0 4px;
   overflow: hidden;
   min-width: 0;
   display: flex;
@@ -829,17 +864,17 @@ body.immersive-mode .scene-caption-overlay {
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   flex-shrink: 0;
 }
 
 .nav-pill-btn {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border-subtle);
-  min-width: 32px;
-  height: 30px;
+  min-width: 29px;
+  height: 29px;
   border-radius: 15px;
-  padding: 0 6px;
+  padding: 0 5px;
 }
 
 .nav-chars-btn {
@@ -848,21 +883,21 @@ body.immersive-mode .scene-caption-overlay {
 }
 
 .chars-btn-icon {
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .nav-corr-toggle-btn {
-  gap: 3px;
-  font-size: 10px;
-  padding: 0 6px;
+  gap: 2px;
+  font-size: 9.5px;
+  padding: 0 5px;
 }
 
 .corr-toggle-icon {
-  font-size: 10px;
+  font-size: 9.5px;
 }
 
 .corr-toggle-text {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
 }
 
@@ -876,7 +911,16 @@ body.immersive-mode .scene-caption-overlay {
 .btn-label-aa {
   font-family: var(--font-shippori);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 11.5px;
+  color: var(--accent-gold);
+}
+
+.nav-immersive-btn {
+  color: #cbd5e1;
+  padding: 0 6px;
+}
+
+.nav-immersive-btn:active {
   color: var(--accent-gold);
 }
 
@@ -978,13 +1022,11 @@ body.hide-illustrations .cinema-stage {
   cursor: pointer;
 }
 
-/* 縦書きモード（上下のクリッピング＆左右の端スライス完全解消） */
+/* 縦書きモード（上下クリッピング＆左右端スライス文字欠け完全解消） */
 .text-stage.vertical {
   overflow-x: auto;
   overflow-y: hidden;
   scroll-behavior: smooth;
-  scroll-padding-left: 20px;
-  scroll-padding-right: 20px;
 }
 
 .text-stage.vertical .text-content-wrapper {
@@ -996,6 +1038,24 @@ body.hide-illustrations .cinema-stage {
   display: inline-block;
   position: relative;
   box-sizing: border-box;
+  white-space: normal;
+}
+
+/* 縦書き文字欠け根絶の要：物理エッジスペーサー要素 */
+.text-stage.vertical .v-edge-spacer {
+  display: inline-block !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 100% !important;
+  flex-shrink: 0 !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.text-stage.horizontal .v-edge-spacer {
+  display: none !important;
 }
 
 .text-stage.vertical .viewer-sentence {
@@ -1097,10 +1157,10 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 /* ===================================================
-   下部コントロールバー（スリム化 ＆ ゆったり中央デッキ）
+   下部コントロールバー（極限スリム化 ＆ ゆったり中央デッキ）
    =================================================== */
 .player-controls {
-  padding: 4px 14px calc(var(--safe-bottom) + 2px);
+  padding: 3px 12px calc(var(--safe-bottom) + 2px);
   background: rgba(10, 14, 22, 0.96);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -1109,7 +1169,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .progress-bar-wrapper {
@@ -1117,7 +1177,8 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   background-color: #1e2430;
   border-radius: 2px;
   cursor: pointer;
-  margin-bottom: 1px;
+  margin-top: 1px;
+  margin-bottom: 2px;
   overflow: hidden;
 }
 
@@ -1159,13 +1220,13 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .pill-toggle-btn {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--text-muted);
-  min-width: 40px;
-  height: 23px;
-  padding: 0 6px;
-  border-radius: 12px;
+  min-width: 38px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 11px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
   white-space: nowrap;
@@ -1180,8 +1241,8 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 .progress-time-display {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 10.5px;
+  gap: 3px;
+  font-size: 10px;
   color: var(--text-dim);
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
@@ -1207,11 +1268,11 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   align-items: center;
   justify-content: space-between;
   position: relative;
-  padding: 0;
+  padding: 1px 0 2px;
 }
 
 .deck-spacer-left {
-  width: 38px;
+  width: 36px;
   flex-shrink: 0;
 }
 
@@ -1219,13 +1280,13 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 30px;
+  gap: 46px; /* ゆったりワイド配置 */
   flex: 1;
 }
 
 .nav-arrow-btn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   color: #cbd5e1;
   background: rgba(255, 255, 255, 0.03);
@@ -1233,12 +1294,12 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .play-main-btn {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   background: linear-gradient(135deg, #f59e0b, #d97706);
   color: #000;
   border-radius: 50%;
-  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 3px 14px rgba(245, 158, 11, 0.35);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -1246,15 +1307,15 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .deck-action-right {
-  width: 38px;
+  width: 36px;
   display: flex;
   justify-content: flex-end;
   flex-shrink: 0;
 }
 
 .chat-trigger-btn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
