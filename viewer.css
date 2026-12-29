@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.11] 朗読キャスト（.book-card-cast-badge / .player-nav-cast）シネマNoirスタイリング＆v1.6.2最適化 */
+/* [稼働Ver 作業版 Rev.12] タイトル視覚ヒエラルキー・挿絵ON/OFF・2段オーディオデッキ＆中央集約Noirスタイリング */
 
 :root {
   --bg-deep: #06080d;
@@ -518,7 +518,6 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   overflow: hidden;
 }
 
-/* 著者名と朗読キャストバッジの横並び行 */
 .book-card-meta-row {
   display: flex;
   align-items: center;
@@ -539,7 +538,6 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   min-width: 0;
 }
 
-/* 本棚カード用朗読キャストバッジ（シネマNoirスタイル） */
 .book-card-cast-badge {
   font-size: 9.5px;
   color: var(--accent-gold);
@@ -591,19 +589,19 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
 }
 
 /* ===================================================
-   読書画面（プレイヤー）
+   読書画面（プレイヤー）ヘッダー：タイトル視覚ヒエラルキー
    =================================================== */
 .player-nav {
-  height: calc(var(--safe-top) + 48px);
+  height: calc(var(--safe-top) + 50px);
   padding: var(--safe-top) 8px 0;
-  background: rgba(10, 14, 22, 0.94);
+  background: rgba(10, 14, 22, 0.96);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 6px;
   z-index: 10;
   flex-shrink: 0;
 }
@@ -644,10 +642,11 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   font-weight: 600;
 }
 
+/* タイトルエリア（広々としたヒエラルキー設計） */
 .nav-title-box {
   text-align: center;
   flex: 1;
-  padding: 0 4px;
+  padding: 0 6px;
   overflow: hidden;
   min-width: 0;
   display: flex;
@@ -665,65 +664,81 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   overflow: hidden;
 }
 
+/* 作品タイトル：最優先・最大・白金 */
 .nav-title {
   display: block;
   font-family: var(--font-shippori);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f8fafc;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1.3;
+  letter-spacing: 0.3px;
 }
 
-/* 🔖 章バッジ（シネマNoirスタイル） */
+/* 🔖 章バッジ */
 .chapter-badge {
   display: inline-flex;
   align-items: center;
   background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  border: 1px solid rgba(245, 158, 11, 0.32);
   color: var(--accent-gold);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 6px;
+  padding: 1px 5px;
+  border-radius: 5px;
   white-space: nowrap;
-  letter-spacing: 0.3px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  letter-spacing: 0.2px;
   flex-shrink: 0;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
+/* 著者名・キャスト情報行 */
+.nav-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+/* 著者名：次点・シルバー */
 .nav-author {
-  display: block;
-  font-size: 9.5px;
-  color: var(--accent-gold);
+  font-size: 10.5px;
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 1px;
-  max-width: 100%;
+  font-weight: 500;
 }
 
-/* プレイヤー上部用朗読キャスト表示 */
+/* 朗読キャスト：過度な目立ちを抑えた上品な小ピルバッジ */
 .player-nav-cast {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   font-size: 9px;
-  font-weight: 600;
-  color: #fef08a;
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.32);
+  font-weight: 500;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   padding: 1px 5px;
-  border-radius: 6px;
-  margin-left: 5px;
-  vertical-align: middle;
+  border-radius: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   letter-spacing: 0.2px;
+  line-height: 1.2;
 }
 
+/* 厳選3アクションボタングループ */
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -736,7 +751,6 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   padding: 0 6px;
 }
 
-/* 登場人物ボタン */
 .nav-chars-btn {
   color: var(--accent-gold);
   border-color: var(--border-gold);
@@ -746,7 +760,6 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   font-size: 13px;
 }
 
-/* 校正モード切替ボタン */
 .nav-corr-toggle-btn {
   gap: 3px;
   font-size: 10px;
@@ -762,7 +775,6 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   font-weight: 600;
 }
 
-/* 校正モードアクティブ点灯（アンバーゴールド） */
 .nav-corr-toggle-btn.active {
   background: var(--accent-gold);
   border-color: var(--accent-gold-hover);
@@ -777,7 +789,9 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   color: var(--accent-gold);
 }
 
-/* シネマステージ（情景挿絵） */
+/* ===================================================
+   シネマステージ（情景挿絵）＆ ON/OFF折りたたみ
+   =================================================== */
 .cinema-stage {
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -785,6 +799,12 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   position: relative;
   flex-shrink: 0;
   overflow: hidden;
+  transition: all 0.25s ease;
+}
+
+/* 挿絵OFF時：完全に折りたたみ本文を全画面化 */
+body.hide-illustrations .cinema-stage {
+  display: none !important;
 }
 
 .cinema-image-wrapper {
@@ -826,13 +846,23 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   pointer-events: none;
 }
 
-/* テキスト本文ステージ */
+/* ===================================================
+   テキスト本文ステージ
+   =================================================== */
 .text-stage {
   flex: 1;
   overflow-y: auto;
   background-color: var(--bg-deep);
   position: relative;
   -webkit-overflow-scrolling: touch;
+}
+
+/* 挿絵非表示時の本文余白拡張（文庫本没入スタイル） */
+body.hide-illustrations .text-stage.horizontal {
+  padding: 24px 20px;
+}
+body.hide-illustrations .text-stage.vertical {
+  padding: 20px 22px;
 }
 
 /* 横書きモード */
@@ -865,9 +895,7 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   cursor: pointer;
 }
 
-/* ===================================================
-   校正モードカスケード制御（ON / OFF）
-   =================================================== */
+/* 校正モードカスケード制御 */
 .viewer-sentence .sentence-corr-btn {
   display: none !important;
 }
@@ -947,7 +975,7 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   letter-spacing: 0.5px;
 }
 
-/* 再生中ハイライト（琥珀ゴールド・アンバーグロー） */
+/* 再生中ハイライト（琥珀ゴールド） */
 .viewer-sentence.active-sentence {
   color: #ffffff !important;
   background-color: rgba(245, 158, 11, 0.16) !important;
@@ -955,23 +983,29 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   font-weight: 600;
 }
 
-/* 下部コントロールバー */
+/* ===================================================
+   下部コントロールバー（2段構成・中央緊縮集約デッキ）
+   =================================================== */
 .player-controls {
-  padding: 6px 14px calc(var(--safe-bottom) + 6px);
+  padding: 6px 14px calc(var(--safe-bottom) + 8px);
   background: rgba(10, 14, 22, 0.96);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--border-subtle);
   flex-shrink: 0;
   z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
+/* 最上部シークバー */
 .progress-bar-wrapper {
   height: 3px;
   background-color: #1e2430;
   border-radius: 2px;
   cursor: pointer;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   overflow: hidden;
 }
 
@@ -983,15 +1017,61 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   transition: width 0.15s ease;
 }
 
-/* ミリ秒精度リアルタイム時間表示（mm:ss / mm:ss） */
+/* 上段: サブ操作（話速・息継ぎ）＆ ミリ秒実測タイム表示 */
+.player-sub-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+  margin-bottom: 4px;
+}
+
+.sub-ctrl-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctrl-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.ctrl-btn:active {
+  transform: scale(0.92);
+}
+
+.pill-toggle-btn {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  min-width: 42px;
+  height: 25px;
+  padding: 0 7px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.pill-toggle-btn.pause-btn {
+  color: var(--accent-gold);
+  border-color: var(--border-gold);
+  background: var(--accent-gold-subtle);
+}
+
 .progress-time-display {
   display: flex;
-  justify-content: flex-end;
   align-items: center;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-dim);
-  margin-bottom: 4px;
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.4px;
@@ -1011,57 +1091,41 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   color: var(--text-muted);
 }
 
-.control-buttons {
+/* 下段: メイン操作デッキ（中央キュッと集約＋右端サロン） */
+.control-deck-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  position: relative;
+  padding: 2px 0 0;
 }
 
-.ctrl-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-main);
+.deck-spacer-left {
+  width: 40px;
+  flex-shrink: 0;
+}
+
+/* 中央3ボタンを間隔16pxでキュッと密着 */
+.deck-cluster-center {
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: transform 0.1s ease;
-}
-
-.ctrl-btn:active {
-  transform: scale(0.9);
-}
-
-.speed-btn {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  min-width: 38px;
-  height: 30px;
-  padding: 0 5px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  white-space: nowrap;
-}
-
-.pause-btn {
-  color: var(--accent-gold);
-  border-color: var(--border-gold);
-  background: var(--accent-gold-subtle);
+  gap: 16px;
+  flex: 1;
 }
 
 .nav-arrow-btn {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .play-main-btn {
-  width: 46px;
-  height: 46px;
+  width: 50px;
+  height: 50px;
   background: linear-gradient(135deg, #f59e0b, #d97706);
   color: #000;
   border-radius: 50%;
@@ -1072,9 +1136,16 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   justify-content: center;
 }
 
+.deck-action-right {
+  width: 40px;
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
 .chat-trigger-btn {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-subtle);
@@ -1082,7 +1153,7 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
 }
 
 /* ===================================================
-   読書環境設定パレット（Aaポップオーバー）
+   読書環境設定パレット（Aaポップオーバー：集約版）
    =================================================== */
 .settings-popover-backdrop {
   display: none;
@@ -1139,7 +1210,7 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
 }
 
 .popover-section {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .popover-label {
@@ -1149,6 +1220,40 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   color: var(--text-muted);
   margin-bottom: 8px;
   letter-spacing: 0.5px;
+}
+
+/* 画面レイアウト（挿絵ON/OFF ＆ 縦横切替） */
+.layout-toggle-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.layout-pill-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 9px 10px;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.layout-pill-btn:active {
+  transform: scale(0.96);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.layout-pill-btn.active {
+  background: var(--accent-gold-subtle);
+  border-color: var(--border-gold);
+  color: var(--accent-gold);
 }
 
 .size-selector-pills {
@@ -1226,7 +1331,7 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
 .font-noto-sans { font-family: var(--font-noto-sans) !important; }
 
 /* ===================================================
-   登場人物ポートレートモーダル（極上シネマNoirスタイル）
+   登場人物ポートレートモーダル
    =================================================== */
 .characters-modal {
   display: none;
@@ -1355,7 +1460,6 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   gap: 14px;
 }
 
-/* シネマポートレートカード */
 .character-cinema-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -1616,9 +1720,7 @@ body.size-xlarge .viewer-sentence { font-size: 23px !important; line-height: 2.1
   line-height: 1;
 }
 
-/* ===================================================
-   校正候補オーバーレイパネル
-   =================================================== */
+/* 校正候補オーバーレイパネル */
 .chat-correction-panel {
   display: none;
   max-height: 48%;
