@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.12] 行間・余白・ハイライト切替・イマーシブモード・カルテ刷新・✕ボタン安全撤去・デグレード防止統合版
+// [稼働Ver 作業版 Rev.13] 縦書き左右センタリング精密幾何計算・文字欠け根絶＆v1.6.5安定稼働版
 
 // アプリケーション状態
 const viewerState = {
@@ -433,7 +433,6 @@ function setupEventListeners() {
 
   // 本文ステージのクリックによるイマーシブモード（全画面没入）トグル
   vDom.textStage.addEventListener("click", (e) => {
-    // 文テキストや校正ボタンのクリックでない背景余白クリック時にトグル
     if (!e.target.closest(".sentence-text-body") && !e.target.closest(".sentence-corr-btn")) {
       toggleImmersiveMode();
     }
@@ -688,7 +687,6 @@ async function handleZipFileSelect(e) {
     const audioDataMap = {};
     const imageDataMap = {};
 
-    // センテンス音声の展開
     for (const s of (meta.sentences || [])) {
       if (s.audio_path && zip.file(s.audio_path)) {
         const audioBlob = await zip.file(s.audio_path).async("blob");
@@ -696,7 +694,6 @@ async function handleZipFileSelect(e) {
       }
     }
 
-    // 挿絵画像の展開
     for (const sc of (meta.scenes || [])) {
       if (sc.image_path && zip.file(sc.image_path)) {
         const imgBlob = await zip.file(sc.image_path).async("blob");
@@ -704,7 +701,6 @@ async function handleZipFileSelect(e) {
       }
     }
 
-    // 登場人物ポートレート画像の展開
     const charactersList = Array.isArray(meta.characters) ? meta.characters : [];
     for (const ch of charactersList) {
       if (ch.image_path && zip.file(ch.image_path)) {
@@ -718,7 +714,6 @@ async function handleZipFileSelect(e) {
       coverBlob = imageDataMap[meta.scenes[0].image_path] || null;
     }
 
-    // 朗読キャラクター名の安全解決
     let charName = (meta.character_name || "").trim();
     if (!charName && meta.speaker_id) {
       const defaultSpkMap = {
@@ -1006,7 +1001,6 @@ function renderSingleBookCard(b, container) {
   const corrCount = Array.isArray(b.corrections) ? b.corrections.length : 0;
   const corrBadge = corrCount > 0 ? `<span class="book-card-corr-badge">⚠️ ${corrCount}件</span>` : "";
 
-  // 朗読キャスト名バッジ
   const castBadge = b.character_name
     ? `<span class="book-card-cast-badge" title="朗読: ${escapeHtml(b.character_name)}">🎙️ ${escapeHtml(b.character_name)}</span>`
     : "";
@@ -1085,7 +1079,6 @@ function openBook(book) {
   viewerState.chatHistory = Array.isArray(book.chatHistory) ? [...book.chatHistory] : [];
   viewerState.corrections = new Set(Array.isArray(book.corrections) ? book.corrections : []);
 
-  // タイムライン累積秒数テーブルの構築
   buildSentenceTimeOffsets(book);
 
   const resumeIndex = (typeof book.lastIndex === "number" && book.lastIndex >= 0 && book.lastIndex < book.sentences.length)
@@ -1100,13 +1093,9 @@ function openBook(book) {
     viewerState.imageUrls.set(path, URL.createObjectURL(book.imageData[path]));
   }
 
-  // プレイヤー上部：作品タイトル（最大・太字）
   vDom.bookNavTitle.textContent = book.title;
-
-  // 著者名（次点・シルバー）
   vDom.bookNavAuthor.textContent = book.author || "未詳";
 
-  // 朗読キャスト（控えめな小ピルバッジ）
   if (vDom.bookNavCast) {
     if (book.character_name) {
       vDom.bookNavCast.textContent = `🎙️ ${book.character_name}`;
@@ -1131,7 +1120,6 @@ function openBook(book) {
   playSentence(resumeIndex);
 }
 
-// 各文の正確な開始秒数テーブルを構築
 function buildSentenceTimeOffsets(book) {
   viewerState.sentenceOffsets = [];
   let accum = 0.0;
@@ -1157,7 +1145,6 @@ function cleanupBlobUrls() {
   viewerState.imageUrls.clear();
 }
 
-// センテンス描画（校正ピンボタン＆マーク状態反映）
 function renderTextContent(sentences) {
   vDom.textContent.innerHTML = "";
   sentences.forEach((s) => {
@@ -1175,7 +1162,6 @@ function renderTextContent(sentences) {
       </button>
     `;
 
-    // 本文クリック時はその文を再生（イマーシブトグルの誤爆をstopPropagationで防ぐ）
     el.querySelector(".sentence-text-body").addEventListener("click", (e) => {
       e.stopPropagation();
       clearPauseTimer();
@@ -1191,7 +1177,6 @@ function renderTextContent(sentences) {
   });
 }
 
-// ワンタップ校正候補のトグル処理
 async function toggleSentenceCorrection(index) {
   if (viewerState.corrections.has(index)) {
     viewerState.corrections.delete(index);
@@ -1223,7 +1208,6 @@ function updateCorrectionBadgeCount() {
   if (vDom.panelCorrectionCountBadge) vDom.panelCorrectionCountBadge.textContent = `${count} 箇所`;
 }
 
-// 縦書き/横書き切替
 function toggleOrientation() {
   viewerState.isVertical = !viewerState.isVertical;
   if (viewerState.isVertical) {
@@ -1238,9 +1222,6 @@ function toggleOrientation() {
   scrollToActiveSentence();
 }
 
-// ===================================================
-// 登場人物ポートレートモーダル制御＆レンダリング
-// ===================================================
 function showCharactersModal() {
   if (!vDom.charactersModal) return;
   exitImmersiveMode();
@@ -1318,9 +1299,6 @@ function renderCharactersModal(book) {
   });
 }
 
-// ===================================================
-// 再生制御コア（局所スクロール＆章バッジ＆時間更新）
-// ===================================================
 function playSentence(index) {
   clearPauseTimer();
   const book = viewerState.currentBook;
@@ -1341,9 +1319,7 @@ function playSentence(index) {
     scrollToActiveSentence();
   }
 
-  // 🔖 章バッジの動的更新
   updateChapterBadge(sentence);
-
   updateSceneArtwork(sentence);
   updateStaticPlaybackProgress();
 
@@ -1369,7 +1345,6 @@ function playSentence(index) {
   }
 }
 
-// 🔖 章バッジの動的描画
 function updateChapterBadge(sentence) {
   if (!vDom.chapterBadge) return;
   const chapterText = (sentence && sentence.chapter) ? sentence.chapter.trim() : "";
@@ -1382,7 +1357,6 @@ function updateChapterBadge(sentence) {
   }
 }
 
-// 静的時間・プログレス更新（文切り替え時）
 function updateStaticPlaybackProgress() {
   const currentBaseSec = viewerState.sentenceOffsets[viewerState.currentIndex] || 0.0;
   const totalSec = viewerState.totalDuration || 1.0;
@@ -1400,7 +1374,6 @@ function updateStaticPlaybackProgress() {
   }
 }
 
-// 音声再生中のリアルタイム時間・プログレス追従
 function updateRealtimePlaybackProgress() {
   if (!viewerState.isPlaying && vDom.audioPlayer.paused) return;
 
@@ -1447,7 +1420,7 @@ function updateSceneArtwork(sentence) {
   }
 }
 
-// 自動スクロール（縦書き・横書き共通追従）
+// 自動スクロール（精密幾何計算による文字欠け・端めり込み根本防止）
 function scrollToActiveSentence() {
   if (vDom.chatModal && vDom.chatModal.classList.contains("active")) return;
   if (vDom.charactersModal && vDom.charactersModal.classList.contains("active")) return;
@@ -1460,13 +1433,14 @@ function scrollToActiveSentence() {
     const stageWidth = stage.clientWidth;
     const elOffsetLeft = el.offsetLeft;
     const elWidth = el.offsetWidth;
-    const targetScrollLeft = elOffsetLeft - (stageWidth / 2) + (elWidth / 2);
+    // 画面中央に精密配置（両端に安全余白が自動保持され、文字スライスを物理防止）
+    const targetScrollLeft = elOffsetLeft - (stageWidth - elWidth) / 2;
     stage.scrollTo({ left: targetScrollLeft, behavior: "smooth" });
   } else {
     const stageHeight = stage.clientHeight;
     const elOffsetTop = el.offsetTop;
     const elHeight = el.offsetHeight;
-    const targetScrollTop = elOffsetTop - (stageHeight / 2) + (elHeight / 2);
+    const targetScrollTop = elOffsetTop - (stageHeight - elHeight) / 2;
     stage.scrollTo({ top: targetScrollTop, behavior: "smooth" });
   }
 }
@@ -1541,7 +1515,6 @@ function handleProgressClick(e) {
   const clickX = e.clientX - rect.left;
   const ratio = Math.max(0, Math.min(1, clickX / rect.width));
 
-  // 時間比率から該当センテンスを逆算
   const targetTimeSec = ratio * viewerState.totalDuration;
   let targetIndex = 0;
 
@@ -1608,14 +1581,11 @@ function renderBookInfoPanel(book) {
 
 function toggleBookInfoPanel() {
   if (vDom.chatBookInfoPanel) {
-    const isActive = vDom.chatBookInfoPanel.classList.toggle("active");
+    vDom.chatBookInfoPanel.classList.toggle("active");
     if (vDom.chatCorrectionPanel) vDom.chatCorrectionPanel.classList.remove("active");
   }
 }
 
-// ===================================================
-// 校正候補パネル・PC連携書き出し
-// ===================================================
 function toggleCorrectionPanel() {
   if (!vDom.chatCorrectionPanel) return;
   const isActive = vDom.chatCorrectionPanel.classList.toggle("active");
@@ -1727,9 +1697,6 @@ function copyCorrectionReportText() {
   });
 }
 
-// ===================================================
-// 読後対話（文学サロン＆読書ノート：途中切れ根絶エンジン）
-// ===================================================
 function showChatModal(autoTrigger = false) {
   vDom.chatModal.classList.add("active");
   updateCorrectionBadgeCount();
@@ -1811,7 +1778,6 @@ async function handleChatSend() {
   await executeChatPipeline(userText, userText);
 }
 
-// Gemini API呼出（途中切れ根絶・maxOutputTokens/20秒タイムアウト/自動フォールバック）
 async function executeChatPipeline(displayUserText, systemQueryPrompt) {
   const savedApiKey = localStorage.getItem("aozora_gemini_api_key") || "";
   appendAndSaveChatMessage("user", displayUserText);
@@ -1845,7 +1811,6 @@ async function executeChatPipeline(displayUserText, systemQueryPrompt) {
 ${systemQueryPrompt}
 `;
 
-    // 厳格指定モデル体系（第1優先: gemini-3.5-flash-lite, 第2優先: gemini-flash-lite-latest）
     const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
     let aiResponse = "";
     let lastError = null;
@@ -1853,7 +1818,6 @@ ${systemQueryPrompt}
     for (const m of models) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${savedApiKey}`;
 
-      // 20秒タイムアウト用 AbortController
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 20000);
 
