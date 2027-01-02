@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.17] 3大配色テーマ（🌙漆黒シネマ・☀️文庫白紙・☕琥珀セピア）CSSデザイントークン＆朗読ハイライト自動追従統合版 */
+/* [稼働Ver 作業版 Rev.22] 原点回帰によるFlex小細工全廃・縦書き横スクロール領域回復＆全画面下部大空白解消統合版 */
 
 /* ===================================================
    1. 🌙 漆黒シネマ (Noir) - デフォルトテーマ
@@ -125,77 +125,85 @@ body.size-medium .viewer-sentence { font-size: 17px !important; }
 body.size-large .viewer-sentence { font-size: 20px !important; }
 body.size-xlarge .viewer-sentence { font-size: 23px !important; }
 
-/* 行間（line-height）クラス */
-body.line-tight .viewer-sentence { line-height: 1.75 !important; }
-body.line-normal .viewer-sentence { line-height: 2.05 !important; }
-body.line-loose .viewer-sentence { line-height: 2.40 !important; }
-
 /* ===================================================
-   余白（上下左右全方位均等）多重ガード設計
+   行間（line-height ＆ 文間マージン同時連動アーキテクチャ）
    =================================================== */
 
-/* 1. 狭め（上下左右 12px 均等余白） */
+/* 1. 狭め（情報量重視・コンパクト） */
+body.line-tight .viewer-sentence { line-height: 1.70 !important; }
+body.line-tight .text-stage.horizontal .viewer-sentence { margin-bottom: 4px !important; }
+body.line-tight .text-stage.vertical .viewer-sentence { margin-left: 4px !important; }
+
+/* 2. 標準（黄金比・可読性重視） */
+body.line-normal .viewer-sentence { line-height: 2.05 !important; }
+body.line-normal .text-stage.horizontal .viewer-sentence { margin-bottom: 8px !important; }
+body.line-normal .text-stage.vertical .viewer-sentence { margin-left: 8px !important; }
+
+/* 3. 広め（開放感・ゆったり読書） */
+body.line-loose .viewer-sentence { line-height: 2.45 !important; }
+body.line-loose .text-stage.horizontal .viewer-sentence { margin-bottom: 15px !important; }
+body.line-loose .text-stage.vertical .viewer-sentence { margin-left: 15px !important; }
+
+/* ===================================================
+   余白（ダイナミックレンジ拡大・明確な三段階変化）
+   =================================================== */
+
+/* 1. 狭め（画面端まで広く使いたい時） */
 body.pad-narrow .text-stage.horizontal {
-  padding-top: 10px !important;
-  padding-bottom: 10px !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
 }
 body.pad-narrow .text-stage.horizontal .text-content-wrapper {
-  padding-left: 12px !important;
-  padding-right: 12px !important;
-}
-body.pad-narrow .text-stage.vertical {
-  padding-top: 10px !important;
-  padding-bottom: 10px !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
 }
 body.pad-narrow .text-stage.vertical .text-content-wrapper {
+  padding-top: 8px !important;
+  padding-bottom: 12px !important;
   padding-left: 10px !important;
   padding-right: 10px !important;
 }
 
-/* 2. 標準（上下左右 18px 均等余白） */
+/* 2. 標準（指がかかっても隠れない自然な余白） */
 body.pad-normal .text-stage.horizontal {
-  padding-top: 16px !important;
-  padding-bottom: 16px !important;
-}
-body.pad-normal .text-stage.horizontal .text-content-wrapper {
-  padding-left: 16px !important;
-  padding-right: 16px !important;
-}
-body.pad-normal .text-stage.vertical {
   padding-top: 14px !important;
   padding-bottom: 14px !important;
 }
+body.pad-normal .text-stage.horizontal .text-content-wrapper {
+  padding-left: 18px !important;
+  padding-right: 18px !important;
+}
 body.pad-normal .text-stage.vertical .text-content-wrapper {
+  padding-top: 12px !important;
+  padding-bottom: 18px !important;
   padding-left: 14px !important;
   padding-right: 14px !important;
 }
 
-/* 3. 広め（上下左右 26px 均等余白・額縁スタイル） */
+/* 3. 広め（文庫本のような優雅な額縁スタイル） */
 body.pad-wide .text-stage.horizontal {
-  padding-top: 24px !important;
-  padding-bottom: 24px !important;
-}
-body.pad-wide .text-stage.horizontal .text-content-wrapper {
-  padding-left: 24px !important;
-  padding-right: 24px !important;
-}
-body.pad-wide .text-stage.vertical {
   padding-top: 22px !important;
   padding-bottom: 22px !important;
 }
+body.pad-wide .text-stage.horizontal .text-content-wrapper {
+  padding-left: 30px !important;
+  padding-right: 30px !important;
+}
 body.pad-wide .text-stage.vertical .text-content-wrapper {
+  padding-top: 18px !important;
+  padding-bottom: 24px !important;
   padding-left: 20px !important;
   padding-right: 20px !important;
 }
 
 /* 挿絵非表示時の余白自動拡張 */
-body.hide-illustrations.pad-narrow .text-stage.horizontal { padding-top: 16px !important; padding-bottom: 16px !important; }
+body.hide-illustrations.pad-narrow .text-stage.horizontal { padding-top: 14px !important; padding-bottom: 14px !important; }
 body.hide-illustrations.pad-normal .text-stage.horizontal { padding-top: 22px !important; padding-bottom: 22px !important; }
-body.hide-illustrations.pad-wide .text-stage.horizontal { padding-top: 30px !important; padding-bottom: 30px !important; }
+body.hide-illustrations.pad-wide .text-stage.horizontal { padding-top: 32px !important; padding-bottom: 32px !important; }
 
-body.hide-illustrations.pad-narrow .text-stage.vertical { padding-top: 16px !important; padding-bottom: 16px !important; }
-body.hide-illustrations.pad-normal .text-stage.vertical { padding-top: 22px !important; padding-bottom: 22px !important; }
-body.hide-illustrations.pad-wide .text-stage.vertical { padding-top: 30px !important; padding-bottom: 30px !important; }
+body.hide-illustrations.pad-narrow .text-stage.vertical .text-content-wrapper { padding-top: 14px !important; }
+body.hide-illustrations.pad-normal .text-stage.vertical .text-content-wrapper { padding-top: 22px !important; }
+body.hide-illustrations.pad-wide .text-stage.vertical .text-content-wrapper { padding-top: 30px !important; }
 
 /* 画面切り替えコンテナ */
 .view-container {
@@ -214,7 +222,7 @@ body.hide-illustrations.pad-wide .text-stage.vertical { padding-top: 30px !impor
 }
 
 /* ===================================================
-   シネマ・イマーシブモード（全画面没入鑑賞）
+   シネマ・イマーシブモード（全画面没入鑑賞＆余白100%全域開放）
    =================================================== */
 .player-nav,
 .player-controls,
@@ -222,13 +230,22 @@ body.hide-illustrations.pad-wide .text-stage.vertical { padding-top: 30px !impor
   transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* 上下バーをFlex配置フローから離脱（position: absolute化）させ、全高を自然に100dvhへ開放 */
 body.immersive-mode .player-nav {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  width: 100%;
   opacity: 0 !important;
   pointer-events: none !important;
   transform: translateY(-100%);
 }
 
 body.immersive-mode .player-controls {
+  position: absolute !important;
+  bottom: 0;
+  left: 0;
+  width: 100%;
   opacity: 0 !important;
   pointer-events: none !important;
   transform: translateY(100%);
@@ -236,6 +253,20 @@ body.immersive-mode .player-controls {
 
 body.immersive-mode .scene-caption-overlay {
   opacity: 0 !important;
+}
+
+/* イマーシブ時のセーフエリア多重ガード（文字の下部突き抜けを物理根絶） */
+body.immersive-mode .text-stage.horizontal {
+  padding-bottom: calc(var(--safe-bottom) + 16px) !important;
+}
+
+body.immersive-mode .text-stage.vertical .text-content-wrapper {
+  padding-top: calc(var(--safe-top) + 12px) !important;
+  padding-bottom: calc(var(--safe-bottom) + 18px) !important;
+}
+
+body.immersive-mode.hide-illustrations .text-stage.horizontal {
+  padding-top: calc(var(--safe-top) + 14px) !important;
 }
 
 /* 全画面からの復帰専用フローティングアクションボタン（FAB） */
@@ -275,10 +306,10 @@ body.immersive-mode .immersive-exit-fab {
 }
 
 /* ===================================================
-   本棚画面（ライブラリ / プライベート書斎）
+   本棚画面（ライブラリ / プライベート書斎）ヘッダー黄金比配置
    =================================================== */
 .shelf-header {
-  padding: calc(var(--safe-top) + 12px) 16px 10px;
+  padding: calc(var(--safe-top) + 10px) 12px 9px;
   background: var(--ctrl-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -286,6 +317,7 @@ body.immersive-mode .immersive-exit-fab {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   z-index: 10;
   transition: background-color 0.25s ease;
 }
@@ -293,22 +325,24 @@ body.immersive-mode .immersive-exit-fab {
 .brand-title {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .brand-icon {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   background: linear-gradient(135deg, var(--accent-gold), #92400e);
   color: #fff;
-  border-radius: 9px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-shippori);
   font-weight: 700;
-  font-size: 19px;
+  font-size: 18px;
   box-shadow: 0 4px 14px var(--accent-gold-glow);
+  flex-shrink: 0;
 }
 
 .brand-text {
@@ -317,40 +351,84 @@ body.immersive-mode .immersive-exit-fab {
 }
 
 .brand-text h1 {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.5px;
   line-height: 1.2;
   color: var(--text-main);
+  white-space: nowrap;
 }
 
 .brand-sub {
-  font-size: 9px;
+  font-size: 8.5px;
   color: var(--accent-gold);
-  letter-spacing: 1.5px;
+  letter-spacing: 1.2px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .shelf-ver-badge {
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--text-muted);
   background: var(--accent-gold-subtle);
-  padding: 2px 7px;
+  padding: 1px 6px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
-  font-weight: 500;
-  margin-left: 4px;
+  font-weight: 600;
+  margin-left: 2px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .shelf-header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* アプリ内完結 使い方ガイドボタン（改行防止・高コントラストクラス） */
+.btn-guide-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--accent-gold-subtle);
+  border: 1px solid var(--border-gold);
+  color: var(--accent-gold);
+  padding: 6px 10px;
+  border-radius: 18px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
+  transition: all 0.15s ease;
+}
+
+.btn-guide-trigger:active {
+  transform: scale(0.95);
+  background: var(--accent-gold);
+  color: #fff;
+}
+
+:root[data-theme="noir"] .btn-guide-trigger:active {
+  color: #000;
+}
+
+.guide-trigger-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.guide-trigger-text {
+  font-size: 12px;
+  line-height: 1;
 }
 
 .btn-settings {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -359,6 +437,7 @@ body.immersive-mode .immersive-exit-fab {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
   transition: all 0.2s ease;
 }
 
@@ -370,21 +449,29 @@ body.immersive-mode .immersive-exit-fab {
 .btn-import {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #fff;
   border: none;
-  padding: 8px 14px;
-  border-radius: 20px;
-  font-size: 12px;
+  padding: 6px 11px;
+  border-radius: 18px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
   box-shadow: 0 4px 12px rgba(37, 99, 255, 0.35);
+}
+
+.btn-import:active {
+  transform: scale(0.96);
+  opacity: 0.9;
 }
 
 /* 階層型パンくずナビゲーションバー */
 .shelf-breadcrumb-bar {
-  padding: 8px 16px;
+  padding: 8px 14px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
@@ -1058,10 +1145,10 @@ body.hide-illustrations .cinema-stage {
 }
 
 /* ===================================================
-   テキスト本文ステージ（文字欠け完全根絶アーキテクチャ）
+   テキスト本文ステージ（原点回帰：純粋なスクロールコンテナ）
    =================================================== */
 .text-stage {
-  flex: 1;
+  flex: 1 1 0%;
   min-height: 0;
   background-color: var(--bg-deep);
   position: relative;
@@ -1084,7 +1171,7 @@ body.hide-illustrations .cinema-stage {
 
 .text-stage.horizontal .viewer-sentence {
   color: var(--text-muted);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   padding: 4px 8px;
   border-radius: 6px;
   transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -1100,22 +1187,19 @@ body.hide-illustrations .cinema-stage {
   cursor: pointer;
 }
 
-/* 縦書きモード（上下クリッピング＆左右端スライス文字欠け完全解消） */
+/* 縦書きモード（原点回帰：余計なFlex指定を全廃し、横スクロール領域と高さ追従を完全両立） */
 .text-stage.vertical {
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-behavior: smooth;
+  padding: 0 !important;
 }
 
 .text-stage.vertical .text-content-wrapper {
   writing-mode: vertical-rl;
   -webkit-writing-mode: vertical-rl;
-  height: 100%;
-  min-height: 100%;
-  max-height: 100%;
-  display: inline-block;
-  position: relative;
+  height: 100%; /* 全画面・通常時問わず親の全高を100%継承し、下部の大空白を自然に解消 */
   box-sizing: border-box;
+  position: relative;
   white-space: normal;
 }
 
@@ -1138,8 +1222,8 @@ body.hide-illustrations .cinema-stage {
 
 .text-stage.vertical .viewer-sentence {
   color: var(--text-muted);
-  margin-left: 6px;
-  padding: 6px 4px;
+  margin-left: 8px;
+  padding: 4px 4px;
   border-radius: 6px;
   transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   position: relative;
