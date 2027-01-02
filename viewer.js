@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.14] 縦書き物理スペーサー自動注入・⛶全画面＆復帰FAB制御・本文誤タップ完全排除版
+// [稼働Ver 作業版 Rev.16] 3大配色テーマ（🌙漆黒シネマ・☀️文庫白紙・☕琥珀セピア）切替エンジン＆LocalStorage永続化統合版
 
 // アプリケーション状態
 const viewerState = {
@@ -28,6 +28,7 @@ const viewerState = {
   corrections: new Set(), // 校正候補センテンスインデックスのセット
   wakeLock: null, // Screen Wake Lock
   audioCtx: null, // Web Audio Context (バックグラウンド連続再生キープアライブ用)
+  currentTheme: "noir", // "noir" | "paper" | "sepia"
   currentFont: "shippori",
   currentSize: "medium",
   currentLine: "normal", // "tight" | "normal" | "loose"
@@ -43,6 +44,10 @@ const vDom = {
   shelfVerBadge: document.getElementById("shelfVerBadge"),
   shelfView: document.getElementById("shelfView"),
   playerView: document.getElementById("playerView"),
+  guideBtn: document.getElementById("guideBtn"),
+  guideModal: document.getElementById("guideModal"),
+  closeGuideModalBtn: document.getElementById("closeGuideModalBtn"),
+  confirmGuideModalBtn: document.getElementById("confirmGuideModalBtn"),
   importBtn: document.getElementById("importBtn"),
   settingsBtn: document.getElementById("settingsBtn"),
   zipFileInput: document.getElementById("zipFileInput"),
@@ -124,6 +129,7 @@ const vDom = {
 // 初期化
 window.addEventListener("DOMContentLoaded", async () => {
   initViewerVersion();
+  initThemeSetting();
   initTypographySettings();
   initIllustrationSetting();
   await initIndexedDB();
@@ -139,9 +145,43 @@ function initViewerVersion() {
     if (window.APP_VERSION_CONFIG) {
       vDom.shelfVerBadge.textContent = window.APP_VERSION_CONFIG.systemVersion;
     } else {
-      vDom.shelfVerBadge.textContent = "v1.6.6";
+      vDom.shelfVerBadge.textContent = "v1.7.0";
     }
   }
+}
+
+// 配色テーマ（🌙漆黒・☀️白紙・☕セピア）の初期化と復元
+function initThemeSetting() {
+  const savedTheme = localStorage.getItem("aozora_viewer_theme") || "noir";
+  applyThemeSkin(savedTheme);
+}
+
+function applyThemeSkin(theme) {
+  const validThemes = ["noir", "paper", "sepia"];
+  const finalTheme = validThemes.includes(theme) ? theme : "noir";
+
+  viewerState.currentTheme = finalTheme;
+  localStorage.setItem("aozora_viewer_theme", finalTheme);
+
+  document.documentElement.setAttribute("data-theme", finalTheme);
+  document.body.setAttribute("data-theme", finalTheme);
+
+  // ステータスバー / PWA theme-color の動的更新
+  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+  if (metaThemeColor) {
+    if (finalTheme === "paper") {
+      metaThemeColor.setAttribute("content", "#f8f9fa");
+    } else if (finalTheme === "sepia") {
+      metaThemeColor.setAttribute("content", "#f4ede2");
+    } else {
+      metaThemeColor.setAttribute("content", "#06080d");
+    }
+  }
+
+  // ピルボタンのアクティブ状態更新
+  document.querySelectorAll(".theme-pill-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-theme") === finalTheme);
+  });
 }
 
 // 読書設定（フォント・サイズ・行間・余白・ハイライト）の初期化と復元
@@ -237,6 +277,16 @@ function toggleIllustrationSetting() {
   viewerState.showIllustration = !viewerState.showIllustration;
   applyIllustrationSettingUI();
   scrollToActiveSentence();
+}
+
+// アプリ内かんたん使い方ガイドモーダル開閉
+function openGuideModal() {
+  exitImmersiveMode();
+  if (vDom.guideModal) vDom.guideModal.classList.add("active");
+}
+
+function closeGuideModal() {
+  if (vDom.guideModal) vDom.guideModal.classList.remove("active");
 }
 
 // シネマ・イマーシブモード（全画面鑑賞）のトグル
@@ -349,6 +399,22 @@ function parseBookTitleHierarchy(rawTitle) {
 // イベントリスナー
 // ===================================================
 function setupEventListeners() {
+  // アプリ内使い方ガイドボタン＆閉じる操作
+  if (vDom.guideBtn) {
+    vDom.guideBtn.addEventListener("click", openGuideModal);
+  }
+  if (vDom.closeGuideModalBtn) {
+    vDom.closeGuideModalBtn.addEventListener("click", closeGuideModal);
+  }
+  if (vDom.confirmGuideModalBtn) {
+    vDom.confirmGuideModalBtn.addEventListener("click", closeGuideModal);
+  }
+  if (vDom.guideModal) {
+    vDom.guideModal.addEventListener("click", (e) => {
+      if (e.target === vDom.guideModal) closeGuideModal();
+    });
+  }
+
   vDom.importBtn.addEventListener("click", () => vDom.zipFileInput.click());
   vDom.zipFileInput.addEventListener("change", handleZipFileSelect);
 
@@ -382,6 +448,14 @@ function setupEventListeners() {
       if (e.target === vDom.textSettingsPopover) closeTextSettings();
     });
   }
+
+  // 配色テーマ選択イベント（🌙漆黒 / ☀️白紙 / ☕セピア）
+  document.querySelectorAll(".theme-pill-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const theme = btn.getAttribute("data-theme");
+      applyThemeSkin(theme);
+    });
+  });
 
   // 挿絵ON/OFF
   if (vDom.toggleIllustrationBtn) {
