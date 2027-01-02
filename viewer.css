@@ -1,8 +1,13 @@
-/* [稼働Ver 作業版 Rev.15] 縦書き物理スペーサー対応・左右端文字欠け完全根絶・下部バー極限スリム化＆中央ワイドデッキ・⛶全画面＆復帰FABデザイン統合版 */
+/* [稼働Ver 作業版 Rev.17] 3大配色テーマ（🌙漆黒シネマ・☀️文庫白紙・☕琥珀セピア）CSSデザイントークン＆朗読ハイライト自動追従統合版 */
 
-:root {
+/* ===================================================
+   1. 🌙 漆黒シネマ (Noir) - デフォルトテーマ
+   =================================================== */
+:root,
+:root[data-theme="noir"],
+body[data-theme="noir"] {
   --bg-deep: #06080d;
-  --bg-surface: rgba(14, 18, 26, 0.92);
+  --bg-surface: rgba(14, 18, 26, 0.94);
   --bg-card: rgba(22, 28, 40, 0.85);
   --bg-card-hover: rgba(30, 38, 54, 0.95);
   --border-subtle: rgba(255, 255, 255, 0.08);
@@ -15,6 +20,69 @@
   --accent-gold-glow: rgba(245, 158, 11, 0.22);
   --accent-gold-subtle: rgba(245, 158, 11, 0.1);
   --accent-blue: #38bdf8;
+  --hl-active-text: #ffffff;
+  --hl-active-bg: rgba(245, 158, 11, 0.16);
+  --hl-subtle-bg: rgba(245, 158, 11, 0.06);
+  --text-shadow-active: 0 0 16px rgba(245, 158, 11, 0.25);
+  --ctrl-bg: rgba(10, 14, 22, 0.96);
+  --input-bg: #06080d;
+}
+
+/* ===================================================
+   2. ☀️ 文庫白紙 (Paper White) - 日常・明るい環境
+   =================================================== */
+:root[data-theme="paper"],
+body[data-theme="paper"] {
+  --bg-deep: #f8f9fa;
+  --bg-surface: rgba(241, 243, 245, 0.96);
+  --bg-card: #ffffff;
+  --bg-card-hover: #f1f3f5;
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  --border-gold: rgba(180, 83, 9, 0.35);
+  --text-main: #1a202c;
+  --text-muted: #4a5568;
+  --text-dim: #718096;
+  --accent-gold: #b45309;
+  --accent-gold-hover: #92400e;
+  --accent-gold-glow: rgba(180, 83, 9, 0.18);
+  --accent-gold-subtle: rgba(180, 83, 9, 0.09);
+  --accent-blue: #0284c7;
+  --hl-active-text: #1a202c;
+  --hl-active-bg: rgba(245, 158, 11, 0.22);
+  --hl-subtle-bg: rgba(245, 158, 11, 0.1);
+  --text-shadow-active: none;
+  --ctrl-bg: rgba(248, 249, 250, 0.96);
+  --input-bg: #ffffff;
+}
+
+/* ===================================================
+   3. ☕ 琥珀セピア (Vintage Sepia) - クラシック古書・リラックス
+   =================================================== */
+:root[data-theme="sepia"],
+body[data-theme="sepia"] {
+  --bg-deep: #f4ede2;
+  --bg-surface: rgba(237, 228, 215, 0.96);
+  --bg-card: #ede3d3;
+  --bg-card-hover: #e3d6c1;
+  --border-subtle: rgba(74, 55, 40, 0.12);
+  --border-gold: rgba(194, 109, 26, 0.35);
+  --text-main: #2b1f14;
+  --text-muted: #5c4735;
+  --text-dim: #826c59;
+  --accent-gold: #c26d1a;
+  --accent-gold-hover: #9e530e;
+  --accent-gold-glow: rgba(194, 109, 26, 0.18);
+  --accent-gold-subtle: rgba(194, 109, 26, 0.1);
+  --accent-blue: #0369a1;
+  --hl-active-text: #2b1f14;
+  --hl-active-bg: rgba(217, 119, 6, 0.22);
+  --hl-subtle-bg: rgba(217, 119, 6, 0.1);
+  --text-shadow-active: none;
+  --ctrl-bg: rgba(244, 237, 226, 0.96);
+  --input-bg: #fdfbf7;
+}
+
+:root {
   --font-shippori: "Shippori Mincho", "Noto Serif JP", serif;
   --font-noto-serif: "Noto Serif JP", serif;
   --font-klee: "Klee One", "Shippori Mincho", serif;
@@ -41,6 +109,7 @@ body {
   width: 100vw;
   overflow: hidden;
   user-select: none;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* 厳選5書体の適用クラス */
@@ -177,7 +246,7 @@ body.immersive-mode .scene-caption-overlay {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: rgba(10, 14, 22, 0.85);
+  background: var(--ctrl-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-gold);
@@ -187,7 +256,7 @@ body.immersive-mode .scene-caption-overlay {
   justify-content: center;
   cursor: pointer;
   z-index: 200;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 0 10px var(--accent-gold-glow);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), 0 0 10px var(--accent-gold-glow);
   opacity: 0;
   transform: scale(0.8);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -195,13 +264,13 @@ body.immersive-mode .scene-caption-overlay {
 
 body.immersive-mode .immersive-exit-fab {
   display: flex;
-  opacity: 0.9;
+  opacity: 0.95;
   transform: scale(1);
 }
 
 .immersive-exit-fab:active {
   transform: scale(0.92);
-  background: rgba(245, 158, 11, 0.2);
+  background: var(--accent-gold-subtle);
   opacity: 1;
 }
 
@@ -210,7 +279,7 @@ body.immersive-mode .immersive-exit-fab {
    =================================================== */
 .shelf-header {
   padding: calc(var(--safe-top) + 12px) 16px 10px;
-  background: rgba(10, 14, 22, 0.94);
+  background: var(--ctrl-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
@@ -218,6 +287,7 @@ body.immersive-mode .immersive-exit-fab {
   align-items: center;
   justify-content: space-between;
   z-index: 10;
+  transition: background-color 0.25s ease;
 }
 
 .brand-title {
@@ -229,7 +299,7 @@ body.immersive-mode .immersive-exit-fab {
 .brand-icon {
   width: 34px;
   height: 34px;
-  background: linear-gradient(135deg, #d97706, #92400e);
+  background: linear-gradient(135deg, var(--accent-gold), #92400e);
   color: #fff;
   border-radius: 9px;
   display: flex;
@@ -238,7 +308,7 @@ body.immersive-mode .immersive-exit-fab {
   font-family: var(--font-shippori);
   font-weight: 700;
   font-size: 19px;
-  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+  box-shadow: 0 4px 14px var(--accent-gold-glow);
 }
 
 .brand-text {
@@ -251,6 +321,7 @@ body.immersive-mode .immersive-exit-fab {
   font-weight: 700;
   letter-spacing: 0.8px;
   line-height: 1.2;
+  color: var(--text-main);
 }
 
 .brand-sub {
@@ -263,7 +334,7 @@ body.immersive-mode .immersive-exit-fab {
 .shelf-ver-badge {
   font-size: 10px;
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--accent-gold-subtle);
   padding: 2px 7px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
@@ -293,7 +364,7 @@ body.immersive-mode .immersive-exit-fab {
 
 .btn-settings:active {
   transform: scale(0.92) rotate(30deg);
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--bg-card-hover);
 }
 
 .btn-import {
@@ -314,7 +385,7 @@ body.immersive-mode .immersive-exit-fab {
 /* 階層型パンくずナビゲーションバー */
 .shelf-breadcrumb-bar {
   padding: 8px 16px;
-  background: rgba(14, 18, 26, 0.9);
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
@@ -322,6 +393,7 @@ body.immersive-mode .immersive-exit-fab {
   gap: 8px;
   font-size: 12px;
   z-index: 9;
+  transition: background-color 0.25s ease;
 }
 
 .breadcrumb-left {
@@ -333,7 +405,7 @@ body.immersive-mode .immersive-exit-fab {
 }
 
 .shelf-back-step-btn {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
   width: 26px;
@@ -347,7 +419,7 @@ body.immersive-mode .immersive-exit-fab {
 }
 
 .shelf-back-step-btn:active {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--bg-card-hover);
 }
 
 .breadcrumb-trail {
@@ -388,7 +460,7 @@ body.immersive-mode .immersive-exit-fab {
 }
 
 .shelf-view-mode-btn {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   color: var(--text-muted);
   padding: 4px 9px;
@@ -402,7 +474,7 @@ body.immersive-mode .immersive-exit-fab {
 }
 
 .shelf-view-mode-btn:active {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--bg-card-hover);
   color: var(--text-main);
 }
 
@@ -423,7 +495,7 @@ body.immersive-mode .immersive-exit-fab {
 .shelf-intro .empty-art {
   font-size: 52px;
   margin-bottom: 16px;
-  filter: drop-shadow(0 6px 16px rgba(0,0,0,0.6));
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,0.3));
 }
 
 .shelf-intro h2 {
@@ -454,12 +526,12 @@ body.immersive-mode .immersive-exit-fab {
   border-radius: 12px;
   padding: 16px 14px;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.25s ease;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
   min-height: 130px;
 }
 
@@ -472,7 +544,7 @@ body.immersive-mode .immersive-exit-fab {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.05));
+  background: var(--accent-gold-subtle);
   border: 1px solid var(--border-gold);
   color: var(--accent-gold);
   font-family: var(--font-shippori);
@@ -523,11 +595,11 @@ body.immersive-mode .immersive-exit-fab {
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.25s ease;
   display: flex;
   flex-direction: column;
   position: relative;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
 }
 
 .book-card:active {
@@ -536,15 +608,15 @@ body.immersive-mode .immersive-exit-fab {
 }
 
 .book-card.is-series-folder {
-  border-color: rgba(245, 158, 11, 0.35);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 2px 0 var(--accent-gold);
+  border-color: var(--border-gold);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25), inset 0 2px 0 var(--accent-gold);
 }
 
 .series-folder-badge {
   position: absolute;
   top: 7px;
   left: 7px;
-  background: rgba(14, 18, 26, 0.88);
+  background: var(--bg-surface);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--border-gold);
@@ -586,7 +658,7 @@ body.immersive-mode .immersive-exit-fab {
   justify-content: center;
   font-family: var(--font-shippori);
   font-size: 28px;
-  background: linear-gradient(135deg, #182030, #0a0e17);
+  background: var(--bg-card-hover);
   color: var(--text-muted);
 }
 
@@ -596,10 +668,10 @@ body.immersive-mode .immersive-exit-fab {
   right: 7px;
   width: 28px;
   height: 28px;
-  background: rgba(8, 10, 16, 0.72);
+  background: var(--bg-surface);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--border-subtle);
   border-radius: 50%;
   color: #f87171;
   display: flex;
@@ -619,13 +691,13 @@ body.immersive-mode .immersive-exit-fab {
 .book-card-progress-bar {
   width: 100%;
   height: 3px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--border-subtle);
   position: relative;
 }
 
 .book-card-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #d97706, #f59e0b);
+  background: linear-gradient(90deg, #d97706, var(--accent-gold));
   border-radius: 0 1px 1px 0;
   transition: width 0.2s ease;
 }
@@ -674,8 +746,8 @@ body.immersive-mode .immersive-exit-fab {
 .book-card-cast-badge {
   font-size: 9.5px;
   color: var(--accent-gold);
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  background: var(--accent-gold-subtle);
+  border: 1px solid var(--border-gold);
   padding: 1px 5px;
   border-radius: 8px;
   white-space: nowrap;
@@ -703,8 +775,8 @@ body.immersive-mode .immersive-exit-fab {
 .book-card-corr-badge {
   font-size: 9px;
   font-weight: 600;
-  color: #fef08a;
-  background: rgba(234, 179, 8, 0.2);
+  color: #b45309;
+  background: rgba(234, 179, 8, 0.18);
   border: 1px solid rgba(234, 179, 8, 0.4);
   padding: 1px 4px;
   border-radius: 6px;
@@ -727,7 +799,7 @@ body.immersive-mode .immersive-exit-fab {
 .player-nav {
   height: calc(var(--safe-top) + 48px);
   padding: var(--safe-top) 8px 0;
-  background: rgba(10, 14, 22, 0.96);
+  background: var(--ctrl-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
@@ -737,6 +809,7 @@ body.immersive-mode .immersive-exit-fab {
   gap: 6px;
   z-index: 10;
   flex-shrink: 0;
+  transition: background-color 0.25s ease;
 }
 
 .nav-btn {
@@ -758,12 +831,12 @@ body.immersive-mode .immersive-exit-fab {
 }
 
 .nav-btn:active {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--accent-gold-subtle);
   transform: scale(0.95);
 }
 
 .nav-back-shelf-btn {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
   padding: 0 7px 0 4px;
@@ -801,7 +874,7 @@ body.immersive-mode .immersive-exit-fab {
   font-family: var(--font-shippori);
   font-size: 14.5px;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -812,8 +885,8 @@ body.immersive-mode .immersive-exit-fab {
 .chapter-badge {
   display: inline-flex;
   align-items: center;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.32);
+  background: var(--accent-gold-subtle);
+  border: 1px solid var(--border-gold);
   color: var(--accent-gold);
   font-size: 9.5px;
   font-weight: 700;
@@ -849,9 +922,9 @@ body.immersive-mode .immersive-exit-fab {
   align-items: center;
   font-size: 9px;
   font-weight: 500;
-  color: #cbd5e1;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   padding: 1px 5px;
   border-radius: 5px;
   white-space: nowrap;
@@ -869,7 +942,7 @@ body.immersive-mode .immersive-exit-fab {
 }
 
 .nav-pill-btn {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   min-width: 29px;
   height: 29px;
@@ -904,8 +977,12 @@ body.immersive-mode .immersive-exit-fab {
 .nav-corr-toggle-btn.active {
   background: var(--accent-gold);
   border-color: var(--accent-gold-hover);
-  color: #000;
+  color: #fff;
   box-shadow: 0 0 12px var(--accent-gold-glow);
+}
+
+:root[data-theme="noir"] .nav-corr-toggle-btn.active {
+  color: #000;
 }
 
 .btn-label-aa {
@@ -916,7 +993,7 @@ body.immersive-mode .immersive-exit-fab {
 }
 
 .nav-immersive-btn {
-  color: #cbd5e1;
+  color: var(--text-muted);
   padding: 0 6px;
 }
 
@@ -968,7 +1045,7 @@ body.hide-illustrations .cinema-stage {
   position: absolute;
   bottom: 8px;
   left: 10px;
-  background: rgba(6, 8, 13, 0.75);
+  background: rgba(6, 8, 13, 0.78);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #f8fafc;
@@ -976,7 +1053,7 @@ body.hide-illustrations .cinema-stage {
   font-size: 11px;
   padding: 3px 9px;
   border-radius: 6px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   pointer-events: none;
 }
 
@@ -990,6 +1067,7 @@ body.hide-illustrations .cinema-stage {
   position: relative;
   -webkit-overflow-scrolling: touch;
   box-sizing: border-box;
+  transition: background-color 0.25s ease;
 }
 
 /* 横書きモード */
@@ -1005,7 +1083,7 @@ body.hide-illustrations .cinema-stage {
 }
 
 .text-stage.horizontal .viewer-sentence {
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-bottom: 6px;
   padding: 4px 8px;
   border-radius: 6px;
@@ -1059,7 +1137,7 @@ body.hide-illustrations .cinema-stage {
 }
 
 .text-stage.vertical .viewer-sentence {
-  color: #94a3b8;
+  color: var(--text-muted);
   margin-left: 6px;
   padding: 6px 4px;
   border-radius: 6px;
@@ -1112,8 +1190,8 @@ body.hide-illustrations .cinema-stage {
 
 .correction-mode .viewer-sentence .sentence-corr-btn.marked {
   opacity: 1;
-  color: #f59e0b;
-  text-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+  color: var(--accent-gold);
+  text-shadow: 0 0 8px var(--accent-gold-glow);
 }
 
 .correction-mode .text-stage.horizontal .viewer-sentence.has-correction {
@@ -1127,21 +1205,21 @@ body.hide-illustrations .cinema-stage {
 }
 
 /* ===================================================
-   朗読ハイライトスタイル
+   朗読ハイライトスタイル（配色テーマ完全自動追従）
    =================================================== */
 
 /* スタイル1: 標準アンバー */
 body.hl-standard .viewer-sentence.active-sentence {
-  color: #ffffff !important;
-  background-color: rgba(245, 158, 11, 0.16) !important;
-  box-shadow: 0 0 16px var(--accent-gold-glow) !important;
+  color: var(--hl-active-text) !important;
+  background-color: var(--hl-active-bg) !important;
+  box-shadow: var(--text-shadow-active) !important;
   font-weight: 600;
 }
 
 /* スタイル2: 静寂アンバー */
 body.hl-subtle .viewer-sentence.active-sentence {
-  color: #ffffff !important;
-  background-color: rgba(245, 158, 11, 0.05) !important;
+  color: var(--hl-active-text) !important;
+  background-color: var(--hl-subtle-bg) !important;
   font-weight: 600;
   box-shadow: none !important;
 }
@@ -1161,7 +1239,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
    =================================================== */
 .player-controls {
   padding: 3px 12px calc(var(--safe-bottom) + 2px);
-  background: rgba(10, 14, 22, 0.96);
+  background: var(--ctrl-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--border-subtle);
@@ -1170,11 +1248,12 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   display: flex;
   flex-direction: column;
   gap: 1px;
+  transition: background-color 0.25s ease;
 }
 
 .progress-bar-wrapper {
   height: 3px;
-  background-color: #1e2430;
+  background-color: var(--border-subtle);
   border-radius: 2px;
   cursor: pointer;
   margin-top: 1px;
@@ -1185,7 +1264,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 .progress-bar-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, #d97706, #f59e0b);
+  background: linear-gradient(90deg, #d97706, var(--accent-gold));
   border-radius: 2px;
   transition: width 0.15s ease;
 }
@@ -1227,7 +1306,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   height: 21px;
   padding: 0 5px;
   border-radius: 11px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
@@ -1288,22 +1367,26 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  color: #cbd5e1;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
 }
 
 .play-main-btn {
   width: 46px;
   height: 46px;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  color: #000;
+  background: linear-gradient(135deg, var(--accent-gold), #d97706);
+  color: #fff;
   border-radius: 50%;
-  box-shadow: 0 3px 14px rgba(245, 158, 11, 0.35);
+  box-shadow: 0 3px 14px var(--accent-gold-glow);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+:root[data-theme="noir"] .play-main-btn {
+  color: #000;
 }
 
 .deck-action-right {
@@ -1317,7 +1400,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   color: var(--accent-gold);
 }
@@ -1350,11 +1433,11 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   max-width: 360px;
   max-height: 86vh;
   overflow-y: auto;
-  background: rgba(14, 18, 26, 0.98);
+  background: var(--bg-surface);
   border: 1px solid var(--border-gold);
   border-radius: 16px;
   padding: 16px 18px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
   animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   -webkit-overflow-scrolling: touch;
 }
@@ -1395,6 +1478,45 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   letter-spacing: 0.5px;
 }
 
+/* 3大配色テーマ切替ピル */
+.theme-selector-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--bg-card);
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+}
+
+.theme-pill-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 7px 4px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-pill-btn.active {
+  background: var(--accent-gold);
+  color: #fff;
+  box-shadow: 0 2px 8px var(--accent-gold-glow);
+}
+
+:root[data-theme="noir"] .theme-pill-btn.active {
+  color: #000;
+}
+
 .layout-toggle-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1402,7 +1524,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .layout-pill-btn {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 9px;
   padding: 8px 10px;
@@ -1419,7 +1541,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 
 .layout-pill-btn:active {
   transform: scale(0.96);
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--bg-card-hover);
 }
 
 .layout-pill-btn.active {
@@ -1432,7 +1554,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
   gap: 6px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--bg-card);
   padding: 3px;
   border-radius: 9px;
   border: 1px solid var(--border-subtle);
@@ -1456,15 +1578,21 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 .line-pill-btn.active,
 .pad-pill-btn.active {
   background: var(--accent-gold);
-  color: #000;
+  color: #fff;
   box-shadow: 0 2px 8px var(--accent-gold-glow);
+}
+
+:root[data-theme="noir"] .size-pill-btn.active,
+:root[data-theme="noir"] .line-pill-btn.active,
+:root[data-theme="noir"] .pad-pill-btn.active {
+  color: #000;
 }
 
 .highlight-selector-pills {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--bg-card);
   padding: 3px;
   border-radius: 9px;
   border: 1px solid var(--border-subtle);
@@ -1487,8 +1615,12 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 
 .hl-pill-btn.active {
   background: var(--accent-gold);
-  color: #000;
+  color: #fff;
   box-shadow: 0 2px 8px var(--accent-gold-glow);
+}
+
+:root[data-theme="noir"] .hl-pill-btn.active {
+  color: #000;
 }
 
 .font-selector-list {
@@ -1498,7 +1630,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .font-item-btn {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 9px;
   padding: 7px 10px;
@@ -1565,19 +1697,19 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   max-width: 520px;
   max-height: 88vh;
   max-height: 88dvh;
-  background: rgba(14, 18, 26, 0.98);
+  background: var(--bg-surface);
   border: 1px solid var(--border-gold);
   border-radius: 18px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
   animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .characters-header {
   padding: 14px 18px;
-  background: rgba(10, 14, 22, 0.95);
+  background: var(--ctrl-bg);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
@@ -1630,7 +1762,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .characters-close-btn:active {
-  color: #fff;
+  color: var(--text-main);
 }
 
 .characters-body {
@@ -1674,7 +1806,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
@@ -1707,7 +1839,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 .char-portrait-placeholder {
   width: 100%;
   height: 90px;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(14, 18, 26, 0.95));
+  background: var(--bg-card-hover);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
@@ -1751,8 +1883,8 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 
 .char-appearance-text {
   font-size: 11px;
-  color: #cbd5e1;
-  background: rgba(0, 0, 0, 0.3);
+  color: var(--text-main);
+  background: var(--accent-gold-subtle);
   padding: 6px 8px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
@@ -1778,6 +1910,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   max-height: 100dvh;
   background-color: var(--bg-deep);
   z-index: 1000;
+  transition: background-color 0.25s ease;
 }
 
 .chat-modal.active {
@@ -1795,6 +1928,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   flex-direction: column;
   overflow: hidden;
   position: relative;
+  transition: background-color 0.25s ease;
 }
 
 .chat-header {
@@ -1803,7 +1937,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   left: 0;
   width: 100%;
   padding: calc(var(--safe-top) + 8px) 10px 8px;
-  background: rgba(10, 14, 22, 0.96);
+  background: var(--ctrl-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
@@ -1813,6 +1947,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   gap: 6px;
   flex-shrink: 0;
   z-index: 50;
+  transition: background-color 0.25s ease;
 }
 
 .chat-header-left {
@@ -1824,7 +1959,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .chat-nav-back-btn {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
   padding: 4px 8px 4px 5px;
@@ -1839,7 +1974,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .chat-nav-back-btn:active {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--bg-card-hover);
 }
 
 .chat-header-title {
@@ -1856,6 +1991,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--text-main);
 }
 
 .ai-sparkle {
@@ -1871,7 +2007,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .chat-tool-btn {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
   width: 32px;
@@ -1887,7 +2023,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .chat-tool-btn:active {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--bg-card-hover);
   transform: scale(0.92);
 }
 
@@ -1909,7 +2045,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   top: -4px;
   right: -4px;
   background: var(--accent-gold);
-  color: #000;
+  color: #fff;
   font-size: 9px;
   font-weight: 700;
   min-width: 15px;
@@ -1919,7 +2055,11 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   align-items: center;
   justify-content: center;
   padding: 0 3px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-theme="noir"] .corr-badge-counter {
+  color: #000;
 }
 
 .chat-correction-panel {
@@ -1953,11 +2093,11 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 
 .correction-count-badge {
   font-size: 11px;
-  color: #fef08a;
-  background: rgba(234, 179, 8, 0.2);
+  color: var(--accent-gold);
+  background: var(--accent-gold-subtle);
   padding: 2px 7px;
   border-radius: 10px;
-  border: 1px solid rgba(234, 179, 8, 0.35);
+  border: 1px solid var(--border-gold);
   font-weight: 600;
 }
 
@@ -1984,7 +2124,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .correction-item-card {
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   padding: 8px 10px;
@@ -2026,7 +2166,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 
 .correction-item-reading code {
   color: var(--accent-blue);
-  background: rgba(56, 189, 248, 0.1);
+  background: rgba(56, 189, 248, 0.12);
   padding: 1px 4px;
   border-radius: 4px;
   font-family: inherit;
@@ -2058,7 +2198,11 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .btn-copy-report {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+  background: linear-gradient(135deg, var(--accent-gold), #d97706);
+  color: #fff;
+}
+
+:root[data-theme="noir"] .btn-copy-report {
   color: #000;
 }
 
@@ -2124,7 +2268,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--bg-surface);
   padding: 5px 8px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
@@ -2169,7 +2313,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   border: 1px solid var(--border-subtle);
   align-self: flex-start;
   color: var(--text-main);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
 }
 
 .user-msg {
@@ -2211,7 +2355,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 
 .chat-quick-chips {
   padding: 8px 12px;
-  background: rgba(10, 14, 22, 0.95);
+  background: var(--ctrl-bg);
   border-top: 1px solid var(--border-subtle);
   display: flex;
   gap: 6px;
@@ -2219,6 +2363,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   white-space: nowrap;
   flex-shrink: 0;
   -webkit-overflow-scrolling: touch;
+  transition: background-color 0.25s ease;
 }
 
 .chat-quick-chips::-webkit-scrollbar {
@@ -2228,11 +2373,11 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 .quick-chip-btn {
   background: var(--accent-gold-subtle);
   border: 1px solid var(--border-gold);
-  color: #fef08a;
+  color: var(--accent-gold);
   padding: 6px 12px;
   border-radius: 16px;
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -2243,7 +2388,12 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 
 .quick-chip-btn:active {
   transform: scale(0.95);
-  background: rgba(245, 158, 11, 0.25);
+  background: var(--accent-gold);
+  color: #fff;
+}
+
+:root[data-theme="noir"] .quick-chip-btn:active {
+  color: #000;
 }
 
 .chip-icon {
@@ -2252,16 +2402,17 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 
 .chat-input-area {
   padding: 8px 12px calc(var(--safe-bottom) + 6px);
-  background: rgba(14, 18, 26, 0.98);
+  background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   display: flex;
   gap: 8px;
   flex-shrink: 0;
+  transition: background-color 0.25s ease;
 }
 
 .chat-input-area input {
   flex: 1;
-  background-color: var(--bg-deep);
+  background-color: var(--input-bg);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
   padding: 9px 14px;
@@ -2278,10 +2429,10 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 .chat-send-btn {
   width: 38px;
   height: 38px;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+  background: linear-gradient(135deg, var(--accent-gold), #d97706);
   border: none;
   border-radius: 50%;
-  color: #000;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2289,6 +2440,199 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   flex-shrink: 0;
 }
 
+:root[data-theme="noir"] .chat-send-btn {
+  color: #000;
+}
+
+/* ===================================================
+   アプリ内かんたん使い方ガイドモーダル（#guideModal）
+   =================================================== */
+.guide-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background-color: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 1100;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.guide-modal.active {
+  display: flex;
+}
+
+.guide-modal-content {
+  width: 100%;
+  max-width: 460px;
+  max-height: 86vh;
+  max-height: 86dvh;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-gold);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.guide-modal-header {
+  padding: 14px 18px;
+  background: var(--ctrl-bg);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.guide-modal-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.guide-header-icon {
+  font-size: 18px;
+}
+
+.guide-modal-header-left h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.guide-close-btn {
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.guide-close-btn:active {
+  color: var(--text-main);
+}
+
+.guide-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.guide-step-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.guide-step-num {
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent-gold), #d97706);
+  padding: 3px 6px;
+  border-radius: 6px;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+:root[data-theme="noir"] .guide-step-num {
+  color: #000;
+}
+
+.guide-step-content {
+  flex: 1;
+}
+
+.guide-step-content h4 {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.guide-step-content p {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.guide-step-content code {
+  color: var(--accent-blue);
+  background: rgba(56, 189, 248, 0.12);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.guide-modal-note {
+  font-size: 11px;
+  color: var(--text-dim);
+  text-align: center;
+  padding: 6px 10px;
+  background: var(--accent-gold-subtle);
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  line-height: 1.5;
+}
+
+.guide-modal-footer {
+  padding: 12px 18px calc(var(--safe-bottom) + 8px);
+  background: var(--ctrl-bg);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.btn-guide-close-confirm {
+  background: linear-gradient(135deg, var(--accent-gold), #d97706);
+  color: #fff;
+  border: none;
+  padding: 9px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+  width: 100%;
+}
+
+:root[data-theme="noir"] .btn-guide-close-confirm {
+  color: #000;
+}
+
+.btn-guide-close-confirm:active {
+  opacity: 0.85;
+}
+
+/* ===================================================
+   設定モーダル
+   =================================================== */
 .settings-modal {
   display: none;
   position: fixed;
@@ -2316,7 +2660,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
   animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -2346,6 +2690,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 .settings-header h3 {
   font-size: 15px;
   font-weight: 600;
+  color: var(--text-main);
 }
 
 .settings-close-btn {
@@ -2374,7 +2719,7 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 
 .settings-input {
   width: 100%;
-  background-color: var(--bg-deep);
+  background-color: var(--input-bg);
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
   padding: 10px 12px;
@@ -2410,8 +2755,8 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
 }
 
 .btn-settings-save {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  color: #000;
+  background: linear-gradient(135deg, var(--accent-gold), #d97706);
+  color: #fff;
   border: none;
   padding: 9px 20px;
   border-radius: 8px;
@@ -2419,6 +2764,10 @@ body.hl-subtle .text-stage.vertical .viewer-sentence.active-sentence {
   font-weight: 600;
   cursor: pointer;
   transition: opacity 0.15s ease;
+}
+
+:root[data-theme="noir"] .btn-settings-save {
+  color: #000;
 }
 
 .btn-settings-save:active {
