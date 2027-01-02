@@ -1,6 +1,6 @@
-<!-- [稼働Ver 作業版 Rev.14] 上部⛶全画面ボタン＆復帰フローティングボタン新設・キャッシュバスターv1.6.6対応 -->
+<!-- [稼働Ver 作業版 Rev.17] 3大配色テーマ（🌙漆黒シネマ・☀️文庫白紙・☕琥珀セピア）切替パレット新設＆v1.7.0統合版 -->
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-theme="noir">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -10,6 +10,16 @@
   <meta name="application-name" content="青空朗読">
   <meta name="theme-color" content="#06080d">
   <title>青空文庫 極上朗読シネマ</title>
+
+  <!-- 配色テーマのちらつき防止（FOUC遮断）インライン復元 -->
+  <script>
+    (function() {
+      try {
+        var savedTheme = localStorage.getItem("aozora_viewer_theme") || "noir";
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- ホーム画面追加用アプリアイコン ＆ PWAマニフェスト -->
   <link rel="apple-touch-icon" sizes="180x180" href="./icon.png?v=2">
@@ -25,9 +35,9 @@
   <!-- ブラウザ内ZIP解凍ライブラリ (CDN) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   
-  <link rel="stylesheet" href="viewer.css?v=1.6.6">
+  <link rel="stylesheet" href="viewer.css?v=1.7.0">
 </head>
-<body class="font-shippori size-medium line-normal pad-normal hl-standard">
+<body class="font-shippori size-medium line-normal pad-normal hl-standard" data-theme="noir">
 
   <!-- 本棚画面（ライブラリ / プライベート書斎） -->
   <div id="shelfView" class="view-container active">
@@ -38,13 +48,18 @@
           <h1>名作本棚</h1>
           <span class="brand-sub">CINEMA LOUNGE</span>
         </div>
-        <span class="shelf-ver-badge" id="shelfVerBadge">v1.6.6</span>
+        <span class="shelf-ver-badge" id="shelfVerBadge">v1.7.0</span>
       </div>
       <div class="shelf-header-actions">
+        <!-- アプリ内完結 使い方ガイドボタン（画面遷移せず3ステップモーダルを起動） -->
+        <button class="btn-settings" id="guideBtn" title="使い方ガイド（3ステップ）" style="width: auto; padding: 0 10px; gap: 4px; color: #f7cb6b; font-size: 13px; font-weight: 700; border-radius: 18px;">
+          <span>📖</span>
+          <span>使い方</span>
+        </button>
         <button class="btn-settings" id="settingsBtn" title="設定 (Gemini APIキー等)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1-2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </button>
         <button class="btn-import" id="importBtn">
@@ -208,12 +223,28 @@
     </footer>
   </div>
 
-  <!-- 読書環境・表示設定パレット（Aaポップオーバー：行間・余白・ハイライトスタイル統合版） -->
+  <!-- 読書環境・表示設定パレット（Aaポップオーバー：3大配色テーマ・行間・余白・ハイライト統合版） -->
   <div id="textSettingsPopover" class="settings-popover-backdrop">
     <div class="settings-popover-card">
       <div class="popover-header">
         <h4>読書環境・表示設定</h4>
         <button class="popover-close-btn" id="closeTextSettingsBtn">&times;</button>
+      </div>
+
+      <!-- 配色テーマ設定セクション（3大デザイン切替） -->
+      <div class="popover-section">
+        <label class="popover-label">配色テーマ</label>
+        <div class="theme-selector-pills">
+          <button class="theme-pill-btn active" data-theme="noir">
+            <span>🌙 漆黒シネマ</span>
+          </button>
+          <button class="theme-pill-btn" data-theme="paper">
+            <span>☀️ 文庫白紙</span>
+          </button>
+          <button class="theme-pill-btn" data-theme="sepia">
+            <span>☕ 琥珀セピア</span>
+          </button>
+        </div>
       </div>
 
       <!-- 画面表示・組版セクション（挿絵ON/OFF ＆ 縦横切替） -->
@@ -428,6 +459,59 @@
     </div>
   </div>
 
+  <!-- アプリ内かんたん使い方ガイドモーダル（スマホ完結3ステップ） -->
+  <div id="guideModal" class="guide-modal">
+    <div class="guide-modal-content">
+      <header class="guide-modal-header">
+        <div class="guide-modal-header-left">
+          <span class="guide-header-icon">📖</span>
+          <h3>スマホで楽しむ極上朗読（3つのコツ）</h3>
+        </div>
+        <button class="guide-close-btn" id="closeGuideModalBtn" title="閉じる">&times;</button>
+      </header>
+      <main class="guide-modal-body">
+        <div class="guide-step-card">
+          <div class="guide-step-num">STEP 1</div>
+          <div class="guide-step-content">
+            <h4>📦 本（.zip）を本棚へ追加</h4>
+            <p>PCポータル等から出力した作品パッケージ（<code>.zip</code>）を右上の「＋本を追加」で選ぶだけ。通信量ゼロの完全オフラインで端末内に安全保存されます。</p>
+          </div>
+        </div>
+
+        <div class="guide-step-card">
+          <div class="guide-step-num">STEP 2</div>
+          <div class="guide-step-content">
+            <h4>📱 画面消灯＆ポケット再生</h4>
+            <p>漆黒シネマNoir画面で鑑賞。画面を暗転させてポケットに入れても、バックグラウンドで音声が途切れず連続再生されます。</p>
+          </div>
+        </div>
+
+        <div class="guide-step-card">
+          <div class="guide-step-num">STEP 3</div>
+          <div class="guide-step-content">
+            <h4>✏️ ⚠️ピン留め ＆ 文学サロン</h4>
+            <p>読みが気になった文は「校正」モードでワンタップしてピン留め。文学サロンからPC連携用JSONを書き出し、PCスタジオで一括検証・1秒差分更新が可能です。</p>
+          </div>
+        </div>
+
+        <div class="guide-step-card">
+          <div class="guide-step-num">Aa</div>
+          <div class="guide-step-content">
+            <h4>📖 縦書き・文字サイズ・行間の調整</h4>
+            <p>鑑賞画面の「Aa」ボタンで縦書き/横書き、行間、余白、夜間静寂ハイライト、厳選5書体をいつでも自由に切り替えられます。</p>
+          </div>
+        </div>
+
+        <div class="guide-modal-note">
+          ※作品の新規制作・AI配役・全システム仕様相関は、PCブラウザから「青空シネマ文庫 総合ガイド」をご覧ください。
+        </div>
+      </main>
+      <footer class="guide-modal-footer">
+        <button class="btn-guide-close-confirm" id="confirmGuideModalBtn">了解して閉じる</button>
+      </footer>
+    </div>
+  </div>
+
   <!-- 設定モーダル（Gemini APIキー登録用） -->
   <div id="settingsModal" class="settings-modal">
     <div class="settings-modal-content">
@@ -455,7 +539,7 @@
   <audio id="viewerAudioPlayer"></audio>
 
   <!-- バージョン定義（一元管理）を先にロード -->
-  <script src="version.js?v=1.6.6"></script>
-  <script src="viewer.js?v=1.6.6"></script>
+  <script src="version.js?v=1.7.0"></script>
+  <script src="viewer.js?v=1.7.0"></script>
 </body>
 </html>
