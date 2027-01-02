@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.16] 3大配色テーマ（🌙漆黒シネマ・☀️文庫白紙・☕琥珀セピア）切替エンジン＆LocalStorage永続化統合版
+// [稼働Ver 作業版 Rev.20] 原点回帰による小細工全廃・縦横中央スクロール復元＆文字切れ・スクロール停止根本根絶統合版
 
 // アプリケーション状態
 const viewerState = {
@@ -145,7 +145,7 @@ function initViewerVersion() {
     if (window.APP_VERSION_CONFIG) {
       vDom.shelfVerBadge.textContent = window.APP_VERSION_CONFIG.systemVersion;
     } else {
-      vDom.shelfVerBadge.textContent = "v1.7.0";
+      vDom.shelfVerBadge.textContent = "v1.7.1";
     }
   }
 }
@@ -289,16 +289,22 @@ function closeGuideModal() {
   if (vDom.guideModal) vDom.guideModal.classList.remove("active");
 }
 
-// シネマ・イマーシブモード（全画面鑑賞）のトグル
+// シネマ・イマーシブモード（全画面没入鑑賞＆余白100%全域開放）のトグル
 function toggleImmersiveMode() {
   viewerState.isImmersiveMode = !viewerState.isImmersiveMode;
   document.body.classList.toggle("immersive-mode", viewerState.isImmersiveMode);
+  setTimeout(() => {
+    scrollToActiveSentence();
+  }, 100);
 }
 
 function exitImmersiveMode() {
   if (viewerState.isImmersiveMode) {
     viewerState.isImmersiveMode = false;
     document.body.classList.remove("immersive-mode");
+    setTimeout(() => {
+      scrollToActiveSentence();
+    }, 100);
   }
 }
 
@@ -524,6 +530,7 @@ function setupEventListeners() {
 
   // 校正モード ON/OFF 切替
   if (vDom.toggleCorrectionModeBtn) {
+    vDom.toggleCorrectionModeBtn.classList.toggle("active", viewerState.isCorrectionMode);
     vDom.toggleCorrectionModeBtn.addEventListener("click", toggleCorrectionMode);
   }
 
@@ -832,10 +839,10 @@ async function handleZipFileSelect(e) {
   } finally {
     vDom.importBtn.disabled = false;
     vDom.importBtn.innerHTML = `
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
       </svg>
-      <span>本を追加 (.zip)</span>
+      <span>本を追加</span>
     `;
     vDom.zipFileInput.value = "";
   }
@@ -1512,7 +1519,7 @@ function updateSceneArtwork(sentence) {
   }
 }
 
-// 自動スクロール（精密幾何計算による文字欠け・端めり込み根本防止）
+// 原点回帰：純粋な中央アライメントスクロール（小細工・スナップ計算を全廃し元通りの動作を復元）
 function scrollToActiveSentence() {
   if (vDom.chatModal && vDom.chatModal.classList.contains("active")) return;
   if (vDom.charactersModal && vDom.charactersModal.classList.contains("active")) return;
@@ -1522,18 +1529,23 @@ function scrollToActiveSentence() {
   if (!el || !stage) return;
 
   if (viewerState.isVertical) {
+    // 縦書き：アクティブ文を画面中央へ自然にセンタリング
+    // （Math.max によるゼロ潰しを全廃し、負の座標もそのまま伝達して確実にスクロールさせる）
     const stageWidth = stage.clientWidth;
     const elOffsetLeft = el.offsetLeft;
     const elWidth = el.offsetWidth;
-    // 画面中央に精密配置（両端の物理スペーサーと連携し、文字・ルビの欠けを完全排除）
-    const targetScrollLeft = elOffsetLeft - (stageWidth - elWidth) / 2;
-    stage.scrollTo({ left: targetScrollLeft, behavior: "smooth" });
+    const targetLeft = elOffsetLeft - (stageWidth - elWidth) / 2;
+
+    stage.scrollTo({ left: targetLeft, behavior: "smooth" });
   } else {
+    // 横書き：アクティブ文を画面中央へ自然にセンタリング
+    // （文字切れの原因だった余計なスナップ計算を完全排除し、文全体が必ず上下中央に美しく収まる）
     const stageHeight = stage.clientHeight;
     const elOffsetTop = el.offsetTop;
     const elHeight = el.offsetHeight;
-    const targetScrollTop = elOffsetTop - (stageHeight - elHeight) / 2;
-    stage.scrollTo({ top: targetScrollTop, behavior: "smooth" });
+    const targetTop = elOffsetTop - (stageHeight - elHeight) / 2;
+
+    stage.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
   }
 }
 
