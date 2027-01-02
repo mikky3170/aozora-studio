@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.17] 3大配色テーマ（🌙漆黒シネマ・☀️文庫白紙・☕琥珀セピア）切替パレット新設＆v1.7.0統合版 -->
+<!-- [稼働Ver 作業版 Rev.18] v1.7.1昇格＆本棚ヘッダー黄金比配置・📖使い方ボタンクラス化・インラインスタイル全廃統合版 -->
 <!DOCTYPE html>
 <html lang="ja" data-theme="noir">
 <head>
@@ -35,7 +35,7 @@
   <!-- ブラウザ内ZIP解凍ライブラリ (CDN) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   
-  <link rel="stylesheet" href="viewer.css?v=1.7.0">
+  <link rel="stylesheet" href="viewer.css?v=1.7.1">
 </head>
 <body class="font-shippori size-medium line-normal pad-normal hl-standard" data-theme="noir">
 
@@ -48,25 +48,25 @@
           <h1>名作本棚</h1>
           <span class="brand-sub">CINEMA LOUNGE</span>
         </div>
-        <span class="shelf-ver-badge" id="shelfVerBadge">v1.7.0</span>
+        <span class="shelf-ver-badge" id="shelfVerBadge">v1.7.1</span>
       </div>
       <div class="shelf-header-actions">
-        <!-- アプリ内完結 使い方ガイドボタン（画面遷移せず3ステップモーダルを起動） -->
-        <button class="btn-settings" id="guideBtn" title="使い方ガイド（3ステップ）" style="width: auto; padding: 0 10px; gap: 4px; color: #f7cb6b; font-size: 13px; font-weight: 700; border-radius: 18px;">
-          <span>📖</span>
-          <span>使い方</span>
+        <!-- アプリ内完結 使い方ガイドボタン（インラインスタイル全廃・高コントラストクラス化） -->
+        <button class="btn-guide-trigger" id="guideBtn" title="使い方ガイド（3ステップ）">
+          <span class="guide-trigger-icon">📖</span>
+          <span class="guide-trigger-text">使い方</span>
         </button>
         <button class="btn-settings" id="settingsBtn" title="設定 (Gemini APIキー等)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1-2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1-2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </button>
         <button class="btn-import" id="importBtn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
           </svg>
-          <span>本を追加 (.zip)</span>
+          <span>本を追加</span>
         </button>
       </div>
       <input type="file" id="zipFileInput" accept=".zip" style="display: none;">
@@ -157,7 +157,7 @@
       <div class="scene-caption-overlay" id="sceneCaption">名場面</div>
     </section>
 
-    <!-- テキスト本文ステージ -->
+    <!-- テキスト本文ステージ（ソフトグラデーションマスクにより文字切れ完全排除） -->
     <main class="text-stage horizontal" id="textStage">
       <div class="text-content-wrapper" id="textContent"></div>
     </main>
@@ -539,7 +539,7 @@
   <audio id="viewerAudioPlayer"></audio>
 
   <!-- バージョン定義（一元管理）を先にロード -->
-  <script src="version.js?v=1.7.0"></script>
-  <script src="viewer.js?v=1.7.0"></script>
+  <script src="version.js?v=1.7.1"></script>
+  <script src="viewer.js?v=1.7.1"></script>
 </body>
 </html>
